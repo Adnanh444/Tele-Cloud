@@ -9,6 +9,9 @@ import com.adnan.memoracloud.core.common.AppResult
 import com.adnan.memoracloud.core.crypto.CryptoKeys
 import com.adnan.memoracloud.core.crypto.StreamCrypto
 import com.adnan.memoracloud.core.crypto.WrappedKeyRepository
+import com.adnan.memoracloud.core.files.DeleteConsentRequest
+import com.adnan.memoracloud.core.files.DeleteOutcome
+import com.adnan.memoracloud.core.files.DuplicateGroup
 import com.adnan.memoracloud.core.files.FileImporter
 import com.adnan.memoracloud.core.files.FileNameUtils
 import com.adnan.memoracloud.core.files.Hashing
@@ -31,6 +34,8 @@ import com.adnan.memoracloud.data.mapper.toDomain
 import com.adnan.memoracloud.data.remote.telegram.ManifestCodec
 import com.adnan.memoracloud.data.remote.telegram.RemoteFileManifest
 import com.adnan.memoracloud.domain.model.BackupState
+import com.adnan.memoracloud.domain.model.DeleteScope
+import com.adnan.memoracloud.domain.model.ExclusionType
 import com.adnan.memoracloud.domain.model.DriveFile
 import com.adnan.memoracloud.domain.model.DriveFolder
 import com.adnan.memoracloud.domain.model.FileCategory
@@ -67,7 +72,9 @@ class FileRepositoryImpl(
     private val wrappedKeyRepository: WrappedKeyRepository,
     private val settingsRepository: SettingsRepository,
     private val fileImporter: FileImporter,
-    private val deviceFavorites: com.adnan.memoracloud.core.files.DeviceFavorites
+    private val deviceFavorites: com.adnan.memoracloud.core.files.DeviceFavorites,
+    private val exclusionRepository: com.adnan.memoracloud.domain.repository.ExclusionRepository,
+    private val peopleDao: com.adnan.memoracloud.data.local.dao.PeopleDao
 ) : FileRepository {
 
     override suspend fun resolveImportFolder(relativePath: String, parentId: String?): String? =
@@ -683,6 +690,27 @@ class FileRepositoryImpl(
         return Markdown.plain(firstLine).take(NOTE_TITLE_LIMIT)
     }
 
+    override suspend fun findDuplicateGroups(): List<DuplicateGroup> {
+        val rows = fileDao.remoteFilesInChat(activeChannel.id())
+        return rows
+            .groupBy { it.name.lowercase() to it.sizeBytes }
+            .filter { (_, group) -> group.size > 1 }
+            .map { (_, group) ->
+                // The copy that stays is the one already on the phone, else the oldest message.
+                val keeper = group.firstOrNull { it.localPath != null }
+                    ?: group.minByOrNull { it.messageId ?: Long.MAX_VALUE }
+                    ?: group.first()
+                DuplicateGroup(
+                    name = keeper.name,
+                    sizeBytes = keeper.sizeBytes,
+                    keeperId = keeper.id,
+                    extraIds = group.filter { it.id != keeper.id }.map { it.id }
+                )
+            }
+            .filter { it.extraIds.isNotEmpty() }
+            .sortedByDescending { it.extraIds.size }
+    }
+
     override suspend fun findDuplicate(localPath: String): DriveFile? {
         val source = File(localPath)
         if (!source.exists() || !source.isFile) return null
@@ -722,6 +750,71 @@ class FileRepositoryImpl(
         fileDao.setLocalPath(match.id, source.absolutePath)
         markFilesDirty(listOf(match.id))
         return fileDao.byId(match.id)?.toDomain()
+    }
+
+    override suspend fun deleteFiles(ids: List<String>, scope: DeleteScope): AppResult<DeleteOutcome> {
+        if (ids.isEmpty()) return AppResult.Success(DeleteOutcome())
+        val entities = fileDao.byIds(ids)
+        if (entities.isEmpty()) return AppResult.Success(DeleteOutcome())
+
+        // Only a file that exists in the channel can lose its phone copy; anything else would be the
+        // last copy. Those are counted and reported instead of being dropped quietly.
+        val backedUp = entities.filter { it.messageId != null }
+        val keptUnbacked = entities.size - backedUp.size
+        if (backedUp.isEmpty()) {
+            return AppResult.Success(DeleteOutcome(keptUnbacked = keptUnbacked))
+        }
+
+        // The face of a deleted photo goes with it, and the group is dropped when it is left empty.
+        runCatching {
+            peopleDao.deleteFacesForFiles(ids)
+            peopleDao.resetScansFor(ids)
+        }
+
+        var phoneDeleted = 0
+        var consent: DeleteConsentRequest? = null
+        if (scope != DeleteScope.CLOUD) {
+            val withCopy = backedUp.filter { it.localPath != null }
+            if (withCopy.isNotEmpty()) {
+                val cleanup = localCopyDeleter.delete(withCopy.mapNotNull { it.localPath })
+                consent = cleanup.consentRequest
+                withCopy.forEach { entity ->
+                    val path = entity.localPath ?: return@forEach
+                    if (localCopyDeleter.isGone(path)) {
+                        fileDao.setLocalPath(entity.id, null)
+                        phoneDeleted++
+                    }
+                }
+            }
+        }
+
+        var trashed = 0
+        if (scope != DeleteScope.PHONE) {
+            val now = System.currentTimeMillis()
+            val backedUpIds = backedUp.map { it.id }
+            fileDao.moveToTrash(backedUpIds, now)
+            fileDao.markPendingPublish(backedUpIds)
+            publishScheduler.kick()
+            trashed = backedUpIds.size
+            // Cloud only leaves the file on the phone, so it would be uploaded again on the next
+            // scan unless the path is remembered as excluded.
+            if (scope == DeleteScope.CLOUD) {
+                backedUp.mapNotNull { it.localPath }.forEach { path ->
+                    runCatching {
+                        exclusionRepository.add(ExclusionType.FILE_PATH, path.lowercase())
+                    }
+                }
+            }
+        }
+
+        return AppResult.Success(
+            DeleteOutcome(
+                trashed = trashed,
+                phoneDeleted = phoneDeleted,
+                keptUnbacked = keptUnbacked,
+                consentRequest = consent
+            )
+        )
     }
 
     override suspend fun deleteLocalCopy(ids: List<String>): AppResult<LocalCleanup> {

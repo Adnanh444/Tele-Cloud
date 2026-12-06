@@ -88,6 +88,10 @@ android {
         compose = true
         buildConfig = true
     }
+    androidResources {
+        // Model files are mapped from the APK, never extracted, so they must stay uncompressed.
+        noCompress += "tflite"
+    }
     packaging {
         // ML Kit ships duplicate licence/metadata files; without this the merge fails on
         // "More than one file was found with OS independent path".
@@ -179,6 +183,8 @@ dependencies {
     implementation(libs.zip4j)
     implementation(libs.zxing.core)
     implementation(libs.tdlib)
+    // Face groups: two bundled models, everything runs on the device.
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.koin.test)

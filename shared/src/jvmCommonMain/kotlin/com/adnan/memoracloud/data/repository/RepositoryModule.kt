@@ -7,6 +7,7 @@ import com.adnan.memoracloud.domain.repository.BackupRepository
 import com.adnan.memoracloud.domain.repository.CacheRepository
 import com.adnan.memoracloud.domain.repository.ChannelRepository
 import com.adnan.memoracloud.domain.repository.ExclusionRepository
+import com.adnan.memoracloud.domain.repository.PeopleRepository
 import com.adnan.memoracloud.domain.repository.FileRepository
 import com.adnan.memoracloud.domain.repository.KeyBackupRepository
 import com.adnan.memoracloud.domain.repository.ProxyRepository
@@ -36,6 +37,7 @@ val repositoryModule = module {
     singleOf(::TransferRepositoryImpl) bind TransferRepository::class
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::ExclusionRepositoryImpl) bind ExclusionRepository::class
+    singleOf(::PeopleRepositoryImpl) bind PeopleRepository::class
     singleOf(::TelegramAuthRepositoryImpl) bind TelegramAuthRepository::class
     singleOf(::TelegramSession)
     singleOf(::ProxyRepositoryImpl) bind ProxyRepository::class

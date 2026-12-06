@@ -95,9 +95,15 @@ import com.adnan.memoracloud.resources.settings_device_favorites_summary
 import com.adnan.memoracloud.resources.common_category_archives
 import com.adnan.memoracloud.resources.common_category_audio
 import com.adnan.memoracloud.resources.common_category_documents
+import com.adnan.memoracloud.resources.common_delete_forever
 import com.adnan.memoracloud.resources.common_category_other
 import com.adnan.memoracloud.resources.common_category_photos
 import com.adnan.memoracloud.resources.common_category_videos
+import com.adnan.memoracloud.resources.settings_find_duplicates
+import com.adnan.memoracloud.resources.settings_find_duplicates_summary
+import com.adnan.memoracloud.resources.settings_scanning_duplicates
+import com.adnan.memoracloud.resources.settings_duplicates_found_title
+import com.adnan.memoracloud.resources.settings_duplicates_found_message
 import com.adnan.memoracloud.resources.settings_backup_interval
 import com.adnan.memoracloud.resources.settings_backup_results
 import com.adnan.memoracloud.resources.settings_block_screenshots
@@ -798,10 +804,23 @@ private fun StorageSection(
 ) {
     val prefs = state.preferences
     val reclaimable by viewModel.reclaimableBytes.collectAsStateWithLifecycle()
+    val duplicateScan by viewModel.duplicateScan.collectAsStateWithLifecycle()
+    val scanningDuplicates by viewModel.scanningDuplicates.collectAsStateWithLifecycle()
     var showTrashDialog by remember { mutableStateOf(false) }
     var confirmFreeUpSpace by remember { mutableStateOf(false) }
     var confirmClearThumbnails by remember { mutableStateOf(false) }
     var confirmDeleteAfterUpload by remember { mutableStateOf(false) }
+
+    duplicateScan?.let { scan ->
+        ConfirmDialog(
+            title = stringResource(Res.string.settings_duplicates_found_title, scan.count),
+            message = stringResource(Res.string.settings_duplicates_found_message),
+            confirmLabel = stringResource(Res.string.common_delete_forever),
+            destructive = true,
+            onConfirm = viewModel::removeDuplicates,
+            onDismiss = viewModel::dismissDuplicateScan
+        )
+    }
 
     if (confirmDeleteAfterUpload) {
         ConfirmDialog(
@@ -868,6 +887,20 @@ private fun StorageSection(
                 title = stringResource(Res.string.settings_device_favorites),
                 subtitle = stringResource(Res.string.settings_device_favorites_summary),
                 onClick = { viewModel.importDeviceFavorites() }
+            )
+        }
+    }
+
+    SettingsGroup {
+        add {
+            SettingsClickRow(
+                title = stringResource(Res.string.settings_find_duplicates),
+                subtitle = if (scanningDuplicates) {
+                    stringResource(Res.string.settings_scanning_duplicates)
+                } else {
+                    stringResource(Res.string.settings_find_duplicates_summary)
+                },
+                onClick = { viewModel.scanDuplicates() }
             )
         }
     }

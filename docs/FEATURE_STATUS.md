@@ -28,7 +28,8 @@ Last updated: Part 4 (restore wizard; AI removed).
 | Recovery with same account + channel | ✅ | cloud manifest + index snapshot rebuild |
 | Delete asks Both / Cloud only / Phone only, always via Trash | ✅ | `DeleteScope`, `DeleteScopeDialog` |
 | Share a cloud-only file (downloads first, then shares) | ✅ | `FilesViewModel.shareSelected`, gallery too |
-| Wake lock held for the whole drain (screen-off safe) | ✅ | `TransferWakeLock`, `TransferQueueWorker` |
+| Find & remove duplicate uploads (name + size, one keeper) | ✅ | `findDuplicateGroups`, Settings → Storage |
+| Wake lock held for the whole drain | ✅ | (screen-off safe) | ✅ | `TransferWakeLock`, `TransferQueueWorker` |
 | Foreground fallback + retry instead of a silent cut | ✅ | `TransferQueueWorker.promoteToForeground` |
 | Queue watchdog re-kicks lost queues every 15 min | ✅ | `QueueWatchdogWorker` |
 | Deleted-file leftovers repaired on Home open | ✅ | `TransferRepositoryImpl.repairDeadFailures` |

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import com.adnan.memoracloud.domain.model.DeleteScope
 import com.adnan.memoracloud.domain.model.DriveFolder
-import com.adnan.memoracloud.domain.model.ExclusionType
 import com.adnan.memoracloud.core.common.AppResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -21,12 +20,12 @@ import androidx.paging.insertSeparators
 import androidx.paging.map
 import com.adnan.memoracloud.resources.Res
 import com.adnan.memoracloud.resources.files_cut_count
+import com.adnan.memoracloud.resources.files_delete_done
+import com.adnan.memoracloud.resources.files_delete_kept_unbacked
 import com.adnan.memoracloud.resources.files_preparing_share
 import com.adnan.memoracloud.resources.files_queued_for_download
-import com.adnan.memoracloud.resources.files_removed_local_copies
 import com.adnan.memoracloud.resources.files_share_needs_local
 import com.adnan.memoracloud.resources.files_share_some_missing
-import com.adnan.memoracloud.resources.message_moved_to_trash_count
 import com.adnan.memoracloud.domain.model.DriveFile
 import com.adnan.memoracloud.domain.model.FileCategory
 import com.adnan.memoracloud.domain.model.FileQuerySpec
@@ -34,7 +33,6 @@ import com.adnan.memoracloud.domain.model.FileSortField
 import com.adnan.memoracloud.domain.model.MediaAlbum
 import com.adnan.memoracloud.domain.model.SortDirection
 import com.adnan.memoracloud.domain.model.ViewMode
-import com.adnan.memoracloud.domain.repository.ExclusionRepository
 import com.adnan.memoracloud.domain.repository.FileRepository
 import com.adnan.memoracloud.domain.repository.SettingsRepository
 import com.adnan.memoracloud.domain.repository.SyncRepository
@@ -80,7 +78,6 @@ class GalleryViewModel(
     private val settingsRepository: SettingsRepository,
     private val syncRepository: SyncRepository,
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
-    private val exclusionRepository: ExclusionRepository,
     private val clipboard: FileClipboard
 ) : ViewModel() {
 
@@ -362,30 +359,29 @@ class GalleryViewModel(
         _deleteTargets.value = null
     }
 
-    /** Same rules as Files: cloud copies go to Trash, a removed phone copy stays on Telegram. */
+    /** Same rules as Files, one call: never remove the only copy of a file. */
     fun confirmDelete(scope: DeleteScope) {
         val targets = _deleteTargets.value ?: return
         _deleteTargets.value = null
         clearSelection()
         viewModelScope.launch {
-            val paths = if (scope == DeleteScope.PHONE) {
-                emptyList()
-            } else {
-                fileRepository.getFiles(targets.fileIds).mapNotNull { it.localPath }
+            val result = fileRepository.deleteFiles(targets.fileIds, scope)
+            if (result is AppResult.Failure) {
+                _messages.tryEmit(result.error.toUiText())
+                return@launch
             }
-            if (scope != DeleteScope.CLOUD) {
-                fileRepository.deleteLocalCopy(targets.fileIds).reportFailure()
-            }
-            if (scope != DeleteScope.PHONE) {
-                trashRepository.moveFilesToTrash(targets.fileIds).reportFailure()
-                paths.forEach { path ->
-                    runCatching {
-                        exclusionRepository.add(ExclusionType.FILE_PATH, path.lowercase())
-                    }
-                }
-                _messages.tryEmit(UiText.Resource(Res.string.message_moved_to_trash_count, targets.count))
-            } else {
-                _messages.tryEmit(UiText.Resource(Res.string.files_removed_local_copies, targets.count))
+            val outcome = result.getOrNull() ?: return@launch
+            _messages.tryEmit(
+                UiText.Resource(
+                    Res.string.files_delete_done,
+                    outcome.trashed,
+                    outcome.phoneDeleted
+                )
+            )
+            if (outcome.keptUnbacked > 0) {
+                _messages.tryEmit(
+                    UiText.Resource(Res.string.files_delete_kept_unbacked, outcome.keptUnbacked)
+                )
             }
         }
     }

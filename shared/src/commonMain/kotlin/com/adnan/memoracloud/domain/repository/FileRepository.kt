@@ -2,7 +2,10 @@ package com.adnan.memoracloud.domain.repository
 
 import androidx.paging.PagingData
 import com.adnan.memoracloud.core.common.AppResult
+import com.adnan.memoracloud.core.files.DeleteOutcome
+import com.adnan.memoracloud.core.files.DuplicateGroup
 import com.adnan.memoracloud.core.files.LocalCleanup
+import com.adnan.memoracloud.domain.model.DeleteScope
 import com.adnan.memoracloud.domain.model.DriveFile
 import com.adnan.memoracloud.domain.model.DriveFolder
 import com.adnan.memoracloud.domain.model.FileQuerySpec
@@ -140,6 +143,15 @@ interface FileRepository {
 
     /** Removes only the local copy; remote copy must be verified first. */
     suspend fun deleteLocalCopy(ids: List<String>): AppResult<LocalCleanup>
+
+    /**
+     * One entry point for every delete choice. A file with no copy in the channel is never removed
+     * from the phone and never trashed, because that would be the only copy.
+     */
+    suspend fun deleteFiles(ids: List<String>, scope: DeleteScope): AppResult<DeleteOutcome>
+
+    /** Files that exist more than once in the channel, grouped by name and size. */
+    suspend fun findDuplicateGroups(): List<DuplicateGroup>
 
     fun observeReclaimableBytes(): Flow<Long>
 

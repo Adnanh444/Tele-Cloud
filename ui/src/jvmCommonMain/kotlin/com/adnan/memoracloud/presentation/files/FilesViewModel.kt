@@ -15,12 +15,10 @@ import com.adnan.memoracloud.core.files.PendingShare
 import com.adnan.memoracloud.domain.model.DeleteScope
 import com.adnan.memoracloud.domain.model.DriveFile
 import com.adnan.memoracloud.domain.model.DriveFolder
-import com.adnan.memoracloud.domain.model.ExclusionType
 import com.adnan.memoracloud.domain.model.FileQuerySpec
 import com.adnan.memoracloud.domain.model.FileSortField
 import com.adnan.memoracloud.domain.model.SortDirection
 import com.adnan.memoracloud.domain.model.UserPreferences
-import com.adnan.memoracloud.domain.repository.ExclusionRepository
 import com.adnan.memoracloud.domain.repository.FileRepository
 import com.adnan.memoracloud.domain.repository.SettingsRepository
 import com.adnan.memoracloud.domain.repository.SyncRepository
@@ -49,6 +47,9 @@ import com.adnan.memoracloud.resources.files_import_uploading_copied
 import com.adnan.memoracloud.resources.files_import_uploading_duplicates
 import com.adnan.memoracloud.resources.files_import_uploading_failed
 import com.adnan.memoracloud.resources.files_import_uploading_restored
+import com.adnan.memoracloud.resources.files_delete_done
+import com.adnan.memoracloud.resources.files_delete_failed
+import com.adnan.memoracloud.resources.files_delete_kept_unbacked
 import com.adnan.memoracloud.resources.files_moving_to_trash
 import com.adnan.memoracloud.resources.files_queued_for_download
 import com.adnan.memoracloud.resources.files_queued_for_upload
@@ -102,7 +103,6 @@ class FilesViewModel(
     private val syncRepository: SyncRepository,
     private val fileImporter: FileImporter,
     private val pendingShare: PendingShare,
-    private val exclusionRepository: ExclusionRepository,
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
     private val clipboard: FileClipboard
 ) : ViewModel() {
@@ -406,59 +406,40 @@ class FilesViewModel(
     }
 
     /**
-     * Cloud deletions always land in Trash (30 days, or until the trash is emptied). A removed
-     * phone copy is never the only copy: the Telegram copy stays, so it can be downloaded again.
+     * One call, three scopes. Files whose only copy is on the phone are left alone and reported,
+     * because deleting both sides would lose them for good.
      */
     fun confirmDelete(scope: DeleteScope) {
         val targets = _deleteTargets.value ?: return
         _deleteTargets.value = null
         clearSelection()
         viewModelScope.launch {
-            val total = targets.count
-            // Read the paths before the phone copies are cleared, the exclusion rules need them.
-            val paths = if (scope == DeleteScope.PHONE) {
-                emptyList()
-            } else {
-                fileRepository.getFiles(targets.fileIds).mapNotNull { it.localPath }
-            }
-
-            if (scope != DeleteScope.CLOUD && targets.fileIds.isNotEmpty()) {
-                when (val result = fileRepository.deleteLocalCopy(targets.fileIds)) {
-                    is AppResult.Success -> {
-                        val consent = result.value.consentRequest
-                        if (consent != null) {
-                            pendingLocalCopyIds = targets.fileIds
-                            _deleteConsentRequests.tryEmit(consent)
-                        } else if (scope == DeleteScope.PHONE) {
-                            _messages.tryEmit(
-                                UiText.Resource(
-                                    Res.string.files_removed_local_copies,
-                                    result.value.deletedCount
-                                )
-                            )
-                        }
-                    }
-
-                    is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
-                }
-            }
-
+            _working.value = UiText.Resource(Res.string.files_moving_to_trash, targets.count)
+            val result = runCatching { fileRepository.deleteFiles(targets.fileIds, scope) }
             if (scope != DeleteScope.PHONE) {
-                _working.value = UiText.Resource(Res.string.files_moving_to_trash, total)
-                withContext(NonCancellable) {
-                    if (targets.fileIds.isNotEmpty()) {
-                        trashRepository.moveFilesToTrash(targets.fileIds)
-                    }
-                    targets.folderIds.forEach { trashRepository.moveFolderToTrash(it) }
-                }
-                // The file is still on the phone, so without a rule the next scan uploads it again.
-                paths.forEach { path ->
-                    runCatching {
-                        exclusionRepository.add(ExclusionType.FILE_PATH, path.lowercase())
-                    }
-                }
-                _working.value = null
-                _messages.tryEmit(UiText.Resource(Res.string.message_moved_to_trash_count, total))
+                targets.folderIds.forEach { trashRepository.moveFolderToTrash(it) }
+            }
+            _working.value = null
+            val outcome = result.getOrNull()?.getOrNull()
+            if (outcome == null) {
+                _messages.tryEmit(UiText.Resource(Res.string.files_delete_failed))
+                return@launch
+            }
+            _messages.tryEmit(
+                UiText.Resource(
+                    Res.string.files_delete_done,
+                    outcome.trashed,
+                    outcome.phoneDeleted
+                )
+            )
+            if (outcome.keptUnbacked > 0) {
+                _messages.tryEmit(
+                    UiText.Resource(Res.string.files_delete_kept_unbacked, outcome.keptUnbacked)
+                )
+            }
+            outcome.consentRequest?.let { consent ->
+                pendingLocalCopyIds = targets.fileIds
+                _deleteConsentRequests.tryEmit(consent)
             }
         }
     }

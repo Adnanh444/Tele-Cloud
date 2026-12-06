@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -81,7 +82,19 @@ fun FileGridItem(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
-            if (file.backupState != BackupState.BACKED_UP) {
+            if (file.hasRemoteCopy) {
+                // Quiet mark that this picture already lives in the channel.
+                Icon(
+                    imageVector = Icons.Filled.CloudDone,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(14.dp)
+                        .alpha(BACKED_UP_ALPHA),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            } else if (file.backupState != BackupState.BACKED_UP) {
                 BackupStateBadge(
                     file = file,
                     modifier = Modifier
@@ -137,3 +150,4 @@ fun FileGridItem(
 }
 
 private const val BADGE_ALPHA = 0.6f
+private const val BACKED_UP_ALPHA = 0.45f

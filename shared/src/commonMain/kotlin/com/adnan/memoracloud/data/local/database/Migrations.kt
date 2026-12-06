@@ -13,6 +13,53 @@ import androidx.sqlite.execSQL
  * "Room cannot verify the data integrity". Dropping the tables is therefore a real version step:
  * 19 -> 20.
  */
+/**
+ * 21 adds the face groups back, with their own tables. Grouping is done on the device by the bundled
+ * models, so nothing here is derived from a removed feature.
+ */
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `people` (
+                `id` TEXT NOT NULL,
+                `name` TEXT,
+                `coverFaceId` TEXT,
+                `centroid` BLOB NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )"""
+        )
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `faces` (
+                `id` TEXT NOT NULL,
+                `personId` TEXT,
+                `fileId` TEXT NOT NULL,
+                `left` REAL NOT NULL,
+                `top` REAL NOT NULL,
+                `right` REAL NOT NULL,
+                `bottom` REAL NOT NULL,
+                `score` REAL NOT NULL,
+                `embedding` BLOB NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )"""
+        )
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_faces_personId` ON `faces` (`personId`)")
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_faces_fileId` ON `faces` (`fileId`)"
+        )
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `face_scans` (
+                `fileId` TEXT NOT NULL,
+                `scannedAt` INTEGER NOT NULL,
+                `facesFound` INTEGER NOT NULL,
+                PRIMARY KEY(`fileId`)
+            )"""
+        )
+    }
+}
+
 val MIGRATION_19_20 = object : Migration(19, 20) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("DROP TABLE IF EXISTS `photo_labels`")

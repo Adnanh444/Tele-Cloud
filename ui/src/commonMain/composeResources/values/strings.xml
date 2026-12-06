@@ -1035,6 +1035,21 @@
     <string name="files_delete_scope_phone_summary">Deletes the copy on your phone. The cloud copy stays, so you can download it again any time.</string>
     <string name="files_delete_scope_both">Both</string>
     <string name="files_delete_scope_both_summary">Deletes the copy on your phone and moves the cloud copy to Trash for 30 days.</string>
+    <string name="files_delete_done">Moved %1$d to Trash, removed %2$d phone copies</string>
+    <string name="files_delete_failed">Delete failed</string>
+    <string name="files_delete_kept_unbacked">%1$d file(s) are only on your phone, so they were left alone</string>
+    <string name="settings_find_duplicates">Find duplicate files</string>
+    <string name="settings_find_duplicates_summary">Same name and size in the channel; one copy is kept</string>
+    <string name="settings_scanning_duplicates">Scanning the index…</string>
+    <string name="settings_duplicates_none">No duplicates found</string>
+    <string name="settings_duplicates_found_title">%1$d duplicate copies</string>
+    <string name="settings_duplicates_found_message">The extra copies are deleted from Telegram and from the index. One copy of each file stays.</string>
+    <string name="settings_duplicates_removed">Removed %1$d duplicate copies</string>
+    <string name="people_title">People</string>
+    <string name="people_no_faces_yet">No faces found yet</string>
+    <string name="people_scan_faces">Scan while charging. Everything happens on this phone.</string>
+    <string name="people_best_face">Use best face as thumbnail</string>
+    <string name="people_scan_now">Scan faces</string>
     <string name="transfers_clear_failed">Clear failed</string>
     <string name="transfers_failed_entries_removed">Failed entries are removed from this list. Your files are not touched.</string>
 </resources>

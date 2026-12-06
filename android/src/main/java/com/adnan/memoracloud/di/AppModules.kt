@@ -9,6 +9,7 @@ import com.adnan.memoracloud.core.files.sharedFilesModule
 import com.adnan.memoracloud.core.logging.debugLogModule
 import com.adnan.memoracloud.core.media.mediaModule
 import com.adnan.memoracloud.core.network.networkModule
+import com.adnan.memoracloud.core.people.peopleModule
 import com.adnan.memoracloud.core.power.powerModule
 import com.adnan.memoracloud.core.permissions.permissionsModule
 import com.adnan.memoracloud.core.proxy.proxyModule
@@ -34,6 +35,7 @@ val appModules = listOf(
     filesModule,
     mediaModule,
     networkModule,
+    peopleModule,
     powerModule,
     permissionsModule,
     proxyModule,

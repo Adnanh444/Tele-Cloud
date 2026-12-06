@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.2.3
+
+**People — face groups, on the device**
+
+* Two models ship inside the APK: BlazeFace (225 KB, Apache-2.0) finds the face, MobileFaceNet
+  (5.0 MB, MIT) turns it into 192 numbers. No network, no Play Services, works in airplane mode.
+* A photo is grouped with a person when the cosine similarity to that person's mean face is 0.72 or
+  more. Before this code was written the same pipeline was measured outside the app: the same portrait
+  under brightness and scale jitter scored 0.968, two different people 0.54–0.57.
+* The scan is resumable, runs only while charging, and marks each photo as looked at, so an interrupted
+  run continues where it stopped.
+* Gallery → the person icon opens **People**: round thumbnails, one per person, with their photo count.
+  Open one to see every photo of them, **delete them all** (through the normal Trash rules) and the
+  round picture disappears once the group is empty. The portrait button sets the best face as the
+  thumbnail.
+* Deleting a photo drops its face with it, so groups never point at something that is gone.
+* New tables, database 21, with a migration; nothing is rebuilt from scratch.
+
+## 1.2.2
+
+* **Find duplicate files** — Settings → Storage. Scans the index for files that were uploaded twice
+  (same name, same size), keeps one copy — the one already on the phone, otherwise the oldest — and
+  deletes the extras from Telegram and the index in one confirmed step. This is also what makes the
+  file count honest again after an index rebuild.
+* Everything from 1.2.1 and 1.2.0 stays in.
+
+## 1.2.1
+
+* **Delete rewritten as one path, and it now reports what it did.** "Both" and "Phone only" did
+  nothing because the phone-side delete was gated on the file being marked `BACKED_UP`, which after an
+  index rebuild is often not the case even though the copy is in the channel. The gate is gone; the
+  only rule left is the one that matters: a file whose only copy is on the phone is never deleted from
+  the phone and never trashed, and the app tells you how many it left alone.
+  The result is a plain message — *Moved 5 to Trash, removed 5 phone copies* — instead of silence.
+* **A quiet backed-up mark on every thumbnail** whose copy is already in the channel.
+
 ## 1.2.0
 
 This is 1.1.9 plus the background backup work, so install this one instead of 1.1.9.

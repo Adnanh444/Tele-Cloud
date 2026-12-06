@@ -20,6 +20,7 @@ import com.adnan.memoracloud.domain.repository.BackupRepository
 import com.adnan.memoracloud.domain.repository.CacheRepository
 import com.adnan.memoracloud.domain.repository.ChannelRepository
 import com.adnan.memoracloud.domain.repository.FileRepository
+import com.adnan.memoracloud.domain.repository.TrashRepository
 import com.adnan.memoracloud.domain.repository.KeyBackupRepository
 import com.adnan.memoracloud.domain.repository.SettingsRepository
 import com.adnan.memoracloud.domain.usecase.RestoreFilesUseCase
@@ -35,6 +36,8 @@ import com.adnan.memoracloud.presentation.files.ShareRequest
 import com.adnan.memoracloud.resources.Res
 import com.adnan.memoracloud.resources.backup_cleanup_done
 import com.adnan.memoracloud.resources.settings_device_favorites_done
+import com.adnan.memoracloud.resources.settings_duplicates_none
+import com.adnan.memoracloud.resources.settings_duplicates_removed
 import com.adnan.memoracloud.resources.about_no_update
 import com.adnan.memoracloud.resources.files_removed_local_copies
 import com.adnan.memoracloud.resources.message_backing_up_new_folder
@@ -73,6 +76,7 @@ class SettingsViewModel(
     private val telegramClient: TelegramClient,
     private val cacheRepository: CacheRepository,
     private val fileRepository: FileRepository,
+    private val trashRepository: TrashRepository,
     private val keyBackupRepository: KeyBackupRepository,
     private val syncRepository: SyncRepository,
     private val localDataWiper: LocalDataWiper,
@@ -115,6 +119,50 @@ class SettingsViewModel(
         viewModelScope.launch {
             val changed = runCatching { fileRepository.importDeviceFavorites() }.getOrDefault(0)
             _messages.tryEmit(UiText.Resource(Res.string.settings_device_favorites_done, changed))
+        }
+    }
+
+    data class DuplicateScan(val extras: List<String>) {
+        val count: Int get() = extras.size
+    }
+
+    private val _duplicateScan = MutableStateFlow<DuplicateScan?>(null)
+    val duplicateScan: StateFlow<DuplicateScan?> = _duplicateScan.asStateFlow()
+
+    private val _scanningDuplicates = MutableStateFlow(false)
+    val scanningDuplicates: StateFlow<Boolean> = _scanningDuplicates.asStateFlow()
+
+    /** Same name and size in the channel counts as one file uploaded twice. */
+    fun scanDuplicates() {
+        if (_scanningDuplicates.value) return
+        viewModelScope.launch {
+            _scanningDuplicates.value = true
+            val groups = runCatching { fileRepository.findDuplicateGroups() }.getOrDefault(emptyList())
+            _scanningDuplicates.value = false
+            if (groups.isEmpty()) {
+                _messages.tryEmit(UiText.Resource(Res.string.settings_duplicates_none))
+                return@launch
+            }
+            _duplicateScan.value = DuplicateScan(groups.flatMap { it.extraIds })
+        }
+    }
+
+    fun dismissDuplicateScan() {
+        _duplicateScan.value = null
+    }
+
+    fun removeDuplicates() {
+        val scan = _duplicateScan.value ?: return
+        _duplicateScan.value = null
+        viewModelScope.launch {
+            var removed = 0
+            scan.extras.chunked(SQL_BATCH).forEach { chunk ->
+                when (trashRepository.deleteFilesPermanently(chunk)) {
+                    is AppResult.Success -> removed += chunk.size
+                    is AppResult.Failure -> Unit
+                }
+            }
+            _messages.tryEmit(UiText.Resource(Res.string.settings_duplicates_removed, removed))
         }
     }
 
@@ -486,3 +534,5 @@ class SettingsViewModel(
         }
     }
 }
+
+private const val SQL_BATCH = 100

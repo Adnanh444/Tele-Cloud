@@ -392,6 +392,12 @@ interface FileDao {
     @Query("DELETE FROM files WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
 
+    @Query(
+        """SELECT * FROM files
+           WHERE trashedAt IS NULL AND messageId IS NOT NULL AND chatId IS :chatId"""
+    )
+    suspend fun remoteFilesInChat(chatId: Long?): List<FileEntity>
+
     /** Rows Home counts as failed; a few are left over from files that were deleted afterwards. */
     @Query("SELECT * FROM files WHERE trashedAt IS NULL AND backupState = 'FAILED'")
     suspend fun failedFiles(): List<FileEntity>
