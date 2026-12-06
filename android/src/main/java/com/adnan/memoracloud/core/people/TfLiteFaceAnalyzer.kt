@@ -129,12 +129,13 @@ class TfLiteFaceAnalyzer(
         val regressors = ByteBuffer.allocateDirect(anchors * 16 * 4).order(ByteOrder.nativeOrder())
         val classificators = ByteBuffer.allocateDirect(anchors * 4).order(ByteOrder.nativeOrder())
         val interpreter = detectorInstance()
-        val outputs = interpreter.getOutputDetails()
-        val regIndex = outputs.first { it.shape.last() == 16 }.index
-        val clsIndex = outputs.first { it.shape.last() == 1 }.index
+        // Output order is not promised by the runtime, so pick the tensors by their last dimension.
+        val firstIsRegressors = interpreter.getOutputTensor(0).shape().lastOrNull() == 16
+        val regIndex = if (firstIsRegressors) 0 else 1
+        val clsIndex = if (firstIsRegressors) 1 else 0
         interpreter.runForMultipleInputsOutputs(
             arrayOf<Any>(input),
-            mapOf<Int, Any>(regIndex to regressors, clsIndex to classificators)
+            mutableMapOf<Int, Any>(regIndex to regressors, clsIndex to classificators)
         )
         regressors.rewind()
         classificators.rewind()
@@ -245,10 +246,20 @@ class TfLiteFaceAnalyzer(
         const val MIN_FACE_PIXELS = 20f
         const val MAX_FACES = 4
 
+        const val STRIDES_COUNT = 4
+        val STRIDES = intArrayOf(8, 16, 16, 16)
+        const val MIN_SCALE = 0.1484375f
+        const val MAX_SCALE = 0.75f
+        const val INTERPOLATED_SCALE = 1f
+        const val ANCHOR_COUNT = 896
+
         /** 896 anchors, generated the same way as the reference pipeline that was measured. */
         val ANCHOR_CENTERS = FloatArray(ANCHOR_COUNT * 2)
         val ANCHOR_WIDTHS = FloatArray(ANCHOR_COUNT)
         val ANCHOR_HEIGHTS = FloatArray(ANCHOR_COUNT)
+
+        fun scaleAt(index: Int): Float =
+            MIN_SCALE + (MAX_SCALE - MIN_SCALE) * index / (STRIDES_COUNT - 1)
 
         init {
             var index = 0
@@ -281,14 +292,5 @@ class TfLiteFaceAnalyzer(
                 layerId = last
             }
         }
-
-        fun scaleAt(index: Int): Float =
-            MIN_SCALE + (MAX_SCALE - MIN_SCALE) * index / (STRIDES.size - 1)
-
-        val STRIDES = intArrayOf(8, 16, 16, 16)
-        const val MIN_SCALE = 0.1484375f
-        const val MAX_SCALE = 0.75f
-        const val INTERPOLATED_SCALE = 1f
-        const val ANCHOR_COUNT = 896
     }
 }

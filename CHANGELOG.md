@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4
+
+* Build fix for the face reader: the TensorFlow Lite runtime here has no `getOutputDetails`, so the two
+  detector outputs are told apart by their tensor shape instead of by name, and the companion
+  constants are declared before the anchors that read them.
+
 ## 1.2.3
 
 **People — face groups, on the device**
