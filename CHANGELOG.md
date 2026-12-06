@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5
+
+* The person icon in Gallery did nothing when tapped: the Gallery destination was never given the
+  callback, so the button called an empty default. It now opens People, from Gallery and from inside
+  an album too.
+
 ## 1.2.4
 
 * Build fix for the face reader: the TensorFlow Lite runtime here has no `getOutputDetails`, so the two

@@ -132,7 +132,8 @@ fun AppNavHost(
                         navController.navigateOnce(
                             Route.GalleryAlbum(album.folderId, album.name ?: unfiledAlbumName)
                         )
-                    }
+                    },
+                    onOpenPeople = { navController.navigateOnce(Route.People) }
                 )
             }
         }
@@ -150,7 +151,8 @@ fun AppNavHost(
                 onOpenFile = { id, sequence ->
                     navController.navigateOnce(sequence.routeFor(id))
                 },
-                onBack = { navController.popBackStackOnce() }
+                onBack = { navController.popBackStackOnce() },
+                onOpenPeople = { navController.navigateOnce(Route.People) }
             )
         }
         composable<Route.Preview>(
