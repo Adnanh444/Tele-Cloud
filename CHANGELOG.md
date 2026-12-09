@@ -1,5 +1,86 @@
 # Changelog
 
+## 1.3.0
+
+**People is gone, and deleting now works the way Google Photos does**
+
+* **People removed completely** — screen, scan job, its three tables (database 24 drops them) and the
+  two face models (5.3 MB) that shipped inside the APK.
+* **Delete is one button.** No three-way question any more: the cloud copy goes to **Trash for 60 days**
+  and the phone copy goes to **the phone's own Trash** (Android 11+ shows its confirmation), so it can
+  be recovered from the gallery's Recycle bin too. Files Android does not index have no Trash to go to,
+  so those are removed from the device — the cloud copy is still in Trash.
+* **Trash retention is 60 days by default**, with 60 added to the picker.
+* **Hidden folders are no longer backed up** — dot-folders, `Android/data`, `Android/obb` and caches.
+  Those are the files a gallery never shows, and uploading them is how a library grew to hold more
+  pictures than the phone has.
+* **Lighter:** the face models (5.3 MB) plus `media3-exoplayer-hls` and `media3-session` are gone, and
+  the cache ceiling drops from 1024 MB to 256 MB.
+
+## 1.2.9
+
+* Settings, Storage: the two numbers now name themselves — "On this phone" and "In the app (everything
+  ever uploaded)" — and the line under them states which side holds more, so a gap of a few thousand
+  reads as what it is instead of looking like a counting bug.
+
+## 1.2.8
+
+**Counts now mean one thing each**
+
+* The number next to a channel was Telegram's own document count, which is not the app's file count:
+  it leaves out photos and videos sent as media, and it includes everything ever uploaded to that
+  chat, from any phone. That is why a phone with 5 000 pictures could show 8 000. Until the app has
+  counted a channel itself, it now says "not counted yet" instead of showing that number.
+* Every count in the app is now the same rule: everything that is not in the Trash. The storage
+  breakdown used to leave out hidden and archived files while the file count did not, so the two
+  numbers disagreed.
+* Settings, Storage: **"This phone and this app"** shows the phone's own photo and video counts next to
+  the app's, and tapping it counts the phone again. Two numbers side by side, so a gap can be seen
+  instead of guessed at.
+
+## 1.2.7
+
+**Why groups came out random, and what changed**
+
+* Earlier groups were decided one photo at a time while the scan ran: each new face joined the group
+  whose average it was close enough to, or opened a new one. One wrong join moved that group's average
+  towards the wrong face and pulled more faces in after it. That is why groups looked random.
+* They also joined at 0.72, a number measured on *copies of one photograph*. On real photographs the
+  right number does not exist at all for the old pipeline: photos of one person scored 0.46 on average
+  and strangers up to 0.72, so every decision was a coin toss. The old pipeline is gone.
+* Faces are now lined up on the eyes first (BlazeFace reports them, they were being ignored). Measured
+  on four people, twenty-four different photographs: same person **0.68** on average, strangers **0.00**,
+  worst stranger pair **0.40**.
+* Grouping now happens once, over the whole set, and is repeated until it settles: **assign at 0.45,
+  merge groups at 0.50**. On that set it produced seven groups for four people, none mixed. A hard
+  person can still be split into two groups, which is the safe direction to be wrong in.
+* Database 23 drops the old faces, so the next scan rebuilds everything with the new pipeline.
+* A rebuild button (two arrows, top right of People) re-sorts the faces already on the phone in
+  seconds without reading any photo again.
+
+## 1.2.6
+
+**Why People grouped nothing, and the fix**
+
+* The detector's boxes were wrong twice over, which is why every crop was a nose and a chin and no two
+  faces ever matched. Measured against MediaPipe's own boxes on six photographs:
+  * the regressors were being multiplied by the anchor size; they are already the box in input pixels,
+    so every box came out a third to a half of the real face;
+  * the photo was stretched to a square. On a 4:3 picture that made a box 35 % too wide and pushed it
+    off the face. It is now letterboxed, and the boxes match the reference within a few pixels.
+* With the pipeline corrected the measured separation is: same face under brightness, rotation, scale
+  and 4:3 crops **0.80–1.00**, two different people **0.23–0.66**. The 0.72 threshold sits in the gap.
+* No charger, no battery condition: a scan starts when he taps it.
+* People can be **renamed** (pencil in a person's screen); new groups are named "Person 1", "Person 2".
+* Faces are smaller: four across, 60 dp, with the name and the photo count underneath.
+* The faces stored by the broken build are thrown away on upgrade (database 22), so the next scan
+  starts clean instead of inheriting groups that never matched.
+* A scan of a large library is no longer cut short: one run is capped by the system, so the worker
+  hands itself back until the last photo is looked at. The progress bar now counts only photos that
+  actually exist on the phone, which is what the scan can read.
+* A strip of small round faces (52 dp, one line, scrolls sideways) sits at the top of Gallery; the first
+  circle opens the full list.
+
 ## 1.2.5
 
 * The person icon in Gallery did nothing when tapped: the Gallery destination was never given the

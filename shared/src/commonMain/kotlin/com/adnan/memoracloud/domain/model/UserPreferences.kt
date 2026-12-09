@@ -16,8 +16,8 @@ data class UserPreferences(
     /** Which kinds of files the backup may upload. Everything, until the user narrows it. */
     val backupCategories: Set<FileCategory> = FileCategory.entries.toSet(),
 
-    val maxCacheSizeMb: Int = 1024,
-    val trashAutoClearDays: Int = 30,
+    val maxCacheSizeMb: Int = 256,
+    val trashAutoClearDays: Int = 60,
 
     val appLockEnabled: Boolean = false,
     val blockScreenCapture: Boolean = false,

@@ -31,8 +31,3 @@
 -keepnames class com.adnan.memoracloud.core.people.FaceScanWorker
 -keep class com.adnan.memoracloud.core.ai.PhotoLabelWorker { <init>(...); }
 -keep class com.adnan.memoracloud.core.people.FaceScanWorker { <init>(...); }
-
-# TensorFlow Lite reaches its kernels and our bundled models by name.
--keep class org.tensorflow.lite.** { *; }
--keep class org.tensorflow.lite.gpu.** { *; }
--dontwarn org.tensorflow.lite.**

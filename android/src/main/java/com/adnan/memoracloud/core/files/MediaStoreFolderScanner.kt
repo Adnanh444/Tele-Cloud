@@ -38,13 +38,23 @@ class MediaStoreFolderScanner(
 
         // Newest-first inside equal counts keeps a freshly created folder near the top of the list.
         folders
-            .filter { it.mediaCount > 0 }
+            // Ground truth of "what the gallery shows": the phone hides dot-folders, caches and
+            // app-private media. Uploading those is how a library ends up holding files that no
+            // gallery on the phone can show.
+            .filter { it.mediaCount > 0 && !isHiddenFolder(it.path) }
             .sortedWith(compareByDescending<DeviceFolder> { it.mediaCount }.thenBy { it.path })
     }
 
     // ---------------------------------------------------------------------------------------
     // MediaStore
     // ---------------------------------------------------------------------------------------
+
+    private fun isHiddenFolder(path: String): Boolean {
+        val segments = path.split('/')
+        if (segments.any { it.startsWith(".") && it.length > 1 }) return true
+        val lower = path.lowercase()
+        return lower.contains("/android/data") || lower.contains("/android/obb")
+    }
 
     private fun scanMediaStore(): List<DeviceFolder> {
         val buckets = mutableMapOf<String, MutableBucket>()

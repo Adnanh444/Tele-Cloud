@@ -881,6 +881,48 @@ private fun StorageSection(
 
     val downloadLocationConfigurable = LocalDownloadLocationConfigurable.current
     val downloadFolderPicker = LocalFolderPicker.current
+
+    // Two numbers, side by side, so a mismatch is visible instead of guessed at: what the phone
+    // holds, and what the app has counted in its own library.
+    val deviceMedia by viewModel.deviceMedia.collectAsStateWithLifecycle()
+    val librarySlices by viewModel.storageSlices.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refreshDeviceMedia() }
+    val devicePhotos = deviceMedia?.photos
+    val deviceVideos = deviceMedia?.videos
+    val libraryPhotos = librarySlices.firstOrNull { it.category == FileCategory.IMAGE }?.fileCount ?: 0
+    val libraryVideos = librarySlices.firstOrNull { it.category == FileCategory.VIDEO }?.fileCount ?: 0
+    val libraryTotal = librarySlices.sumOf { it.fileCount }
+
+    SettingsGroup {
+        add {
+            SettingsClickRow(
+                title = "This phone and this app",
+                subtitle = buildString {
+                    append("On this phone: ")
+                    append(
+                        if (devicePhotos == null) "counting…"
+                        else "$devicePhotos photos, ${deviceVideos ?: 0} videos"
+                    )
+                    append("\nIn the app (everything ever uploaded): $libraryPhotos photos, $libraryVideos videos")
+                    val deviceMediaFiles = (devicePhotos ?: 0) + (deviceVideos ?: 0)
+                    val appMediaFiles = libraryPhotos + libraryVideos
+                    if (devicePhotos != null) {
+                        append(
+                            if (appMediaFiles >= deviceMediaFiles) {
+                                "\nThe app holds ${appMediaFiles - deviceMediaFiles} more than this phone"
+                            } else {
+                                "\nThis phone holds ${deviceMediaFiles - appMediaFiles} the app does not have"
+                            }
+                        )
+                    }
+                    append("\n$libraryTotal files of every kind in the app")
+                    append("\nTap to count the phone again")
+                },
+                onClick = viewModel::refreshDeviceMedia
+            )
+        }
+    }
+
     SettingsGroup {
         add {
             SettingsClickRow(
@@ -1496,7 +1538,7 @@ private val lockTimeoutOptions = listOf(0, 1, 5, 10, 15, 30)
 private fun lockTimeoutLabel(minutes: Int): String =
     labelFor(Res.array.lock_timeout_labels, lockTimeoutOptions, minutes) { "$it min" }
 
-private val trashDayOptions = listOf(0, 1, 7, 30, 90, 365)
+private val trashDayOptions = listOf(0, 1, 7, 30, 60, 90, 365)
 
 @Composable
 private fun trashDaysLabel(days: Int): String =

@@ -997,6 +997,7 @@
         <item>After a day</item>
         <item>After a week</item>
         <item>After a month</item>
+        <item>After 60 days</item>
         <item>After 3 months</item>
         <item>After a year</item>
     </string-array>
@@ -1045,11 +1046,6 @@
     <string name="settings_duplicates_found_title">%1$d duplicate copies</string>
     <string name="settings_duplicates_found_message">The extra copies are deleted from Telegram and from the index. One copy of each file stays.</string>
     <string name="settings_duplicates_removed">Removed %1$d duplicate copies</string>
-    <string name="people_title">People</string>
-    <string name="people_no_faces_yet">No faces found yet</string>
-    <string name="people_scan_faces">Scan while charging. Everything happens on this phone.</string>
-    <string name="people_best_face">Use best face as thumbnail</string>
-    <string name="people_scan_now">Scan faces</string>
     <string name="transfers_clear_failed">Clear failed</string>
     <string name="transfers_failed_entries_removed">Failed entries are removed from this list. Your files are not touched.</string>
 </resources>

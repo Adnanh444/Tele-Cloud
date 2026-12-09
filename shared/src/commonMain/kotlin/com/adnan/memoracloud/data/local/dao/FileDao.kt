@@ -37,7 +37,6 @@ interface FileDao {
         """SELECT category, COUNT(*) AS fileCount, SUM(sizeBytes) AS totalBytes
              FROM files
             WHERE chatId IS :chatId AND trashedAt IS NULL
-              AND isHidden = 0 AND isArchived = 0
             GROUP BY category
             ORDER BY totalBytes DESC"""
     )

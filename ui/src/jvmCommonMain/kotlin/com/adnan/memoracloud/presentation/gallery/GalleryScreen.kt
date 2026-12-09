@@ -39,6 +39,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,7 +76,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -113,7 +117,6 @@ import com.adnan.memoracloud.resources.common_restore_trash_emptied
 import com.adnan.memoracloud.resources.common_select_all
 import com.adnan.memoracloud.resources.common_selection_count
 import com.adnan.memoracloud.resources.common_share
-import com.adnan.memoracloud.resources.people_title
 import com.adnan.memoracloud.resources.preview_share_chooser_title
 import com.adnan.memoracloud.resources.common_upload
 import com.adnan.memoracloud.resources.date_days_ago
@@ -263,7 +266,6 @@ fun GalleryScreen(
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenAlbum: (MediaAlbum) -> Unit = {},
     onBack: (() -> Unit)? = null,
-    onOpenPeople: () -> Unit = {},
     viewModel: GalleryViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -525,12 +527,6 @@ fun GalleryScreen(
                     actions = {
                         if (state.isAlbumView || state.tab != GalleryTab.ALBUMS) {
                             var showSortMenu by remember { mutableStateOf(false) }
-                        IconButton(onClick = onOpenPeople) {
-                            Icon(
-                                Icons.Filled.Person,
-                                contentDescription = stringResource(Res.string.people_title)
-                            )
-                        }
                             IconButton(onClick = { showSortMenu = true }) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.Sort,

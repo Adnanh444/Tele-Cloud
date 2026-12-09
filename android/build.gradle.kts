@@ -88,10 +88,6 @@ android {
         compose = true
         buildConfig = true
     }
-    androidResources {
-        // Model files are mapped from the APK, never extracted, so they must stay uncompressed.
-        noCompress += "tflite"
-    }
     packaging {
         // ML Kit ships duplicate licence/metadata files; without this the merge fails on
         // "More than one file was found with OS independent path".
@@ -165,9 +161,7 @@ dependencies {
     implementation(libs.androidx.paging.runtime)
 
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource)
     if (providers.gradleProperty("withFfmpegDecoder").isPresent) {
         implementation(libs.androidx.media3.decoder.ffmpeg)
@@ -184,7 +178,6 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.tdlib)
     // Face groups: two bundled models, everything runs on the device.
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.koin.test)

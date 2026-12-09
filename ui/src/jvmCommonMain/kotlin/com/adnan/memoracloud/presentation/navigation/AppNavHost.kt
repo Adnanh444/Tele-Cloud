@@ -14,7 +14,6 @@ import com.adnan.memoracloud.presentation.channels.ChannelsScreen
 import com.adnan.memoracloud.presentation.collection.CollectionScreen
 import com.adnan.memoracloud.presentation.files.FilesScreen
 import com.adnan.memoracloud.presentation.gallery.GalleryScreen
-import com.adnan.memoracloud.presentation.people.PeopleScreen
 import com.adnan.memoracloud.presentation.home.HomeScreen
 import com.adnan.memoracloud.presentation.platform.LocalPlatformScreens
 import com.adnan.memoracloud.presentation.navigation.NavigationTransitions.isPeerSwitch
@@ -133,26 +132,15 @@ fun AppNavHost(
                             Route.GalleryAlbum(album.folderId, album.name ?: unfiledAlbumName)
                         )
                     },
-                    onOpenPeople = { navController.navigateOnce(Route.People) }
                 )
             }
         }
-        composable<Route.People> {
-            PeopleScreen(
-                onBack = { navController.popBackStack() },
-                onOpenFile = { file ->
-                    navController.navigateOnce(Route.Preview(fileId = file.id, mediaOnly = true))
-                }
-            )
-        }
-
         composable<Route.GalleryAlbum> {
             GalleryScreen(
                 onOpenFile = { id, sequence ->
                     navController.navigateOnce(sequence.routeFor(id))
                 },
-                onBack = { navController.popBackStackOnce() },
-                onOpenPeople = { navController.navigateOnce(Route.People) }
+                onBack = { navController.popBackStackOnce() }
             )
         }
         composable<Route.Preview>(

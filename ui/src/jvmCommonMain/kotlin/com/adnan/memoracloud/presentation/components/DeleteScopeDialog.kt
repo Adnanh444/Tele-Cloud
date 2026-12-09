@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,18 +16,16 @@ import androidx.compose.ui.unit.dp
 import com.adnan.memoracloud.domain.model.DeleteScope
 import com.adnan.memoracloud.resources.Res
 import com.adnan.memoracloud.resources.common_cancel
+import com.adnan.memoracloud.resources.common_move_trash
 import com.adnan.memoracloud.resources.files_delete_scope_both
 import com.adnan.memoracloud.resources.files_delete_scope_both_summary
-import com.adnan.memoracloud.resources.files_delete_scope_cloud
-import com.adnan.memoracloud.resources.files_delete_scope_cloud_summary
-import com.adnan.memoracloud.resources.files_delete_scope_phone
-import com.adnan.memoracloud.resources.files_delete_scope_phone_summary
 import com.adnan.memoracloud.resources.files_delete_scope_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Deleting never happens straight away: the user picks which copy goes, and every choice leaves a
- * way back — Trash for 30 days, or a download from Telegram.
+ * One question, one answer. Google Photos asks the same way: the item goes to the Bin, and it can be
+ * taken back out. Here the cloud copy sits in Trash for 60 days and the phone copy goes to the phone's
+ * own Trash, so either one can be recovered from where it lives.
  */
 @Composable
 fun DeleteScopeDialog(
@@ -37,28 +36,14 @@ fun DeleteScopeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.files_delete_scope_title, count)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DeleteScopeRow(
-                    title = stringResource(Res.string.files_delete_scope_both),
-                    summary = stringResource(Res.string.files_delete_scope_both_summary),
-                    onClick = { onSelect(DeleteScope.BOTH) }
-                )
-                DeleteScopeRow(
-                    title = stringResource(Res.string.files_delete_scope_cloud),
-                    summary = stringResource(Res.string.files_delete_scope_cloud_summary),
-                    onClick = { onSelect(DeleteScope.CLOUD) }
-                )
-                DeleteScopeRow(
-                    title = stringResource(Res.string.files_delete_scope_phone),
-                    summary = stringResource(Res.string.files_delete_scope_phone_summary),
-                    onClick = { onSelect(DeleteScope.PHONE) }
-                )
+        text = { Text(stringResource(Res.string.files_delete_scope_both_summary)) },
+        confirmButton = {
+            TextButton(onClick = { onSelect(DeleteScope.BOTH) }) {
+                Text(stringResource(Res.string.common_move_trash))
             }
         },
-        confirmButton = {},
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         }

@@ -10,8 +10,8 @@ import com.adnan.memoracloud.core.common.SafeLog
 import java.io.File
 
 /**
- * Indexed media is deleted through MediaStore so the gallery entry goes too; on Android 11+ that
- * may need a confirmation, returned as an IntentSender.
+ * Media that Android indexes is moved to the phone's own Trash through MediaStore, so it can be put
+ * back from the gallery; Android 11+ asks for confirmation, returned as an IntentSender.
  */
 class MediaStoreLocalCopyDeleter(
     private val context: Context
@@ -23,7 +23,7 @@ class MediaStoreLocalCopyDeleter(
         val mediaUris = paths.mapNotNull { mediaUriFor(it) }
         if (needsUserConsent() && mediaUris.isNotEmpty()) {
             val request = runCatching {
-                MediaStore.createDeleteRequest(context.contentResolver, mediaUris)
+                MediaStore.createTrashRequest(context.contentResolver, mediaUris, true)
             }.getOrNull()
             if (request != null) return LocalCleanup(0, request.intentSender)
         }

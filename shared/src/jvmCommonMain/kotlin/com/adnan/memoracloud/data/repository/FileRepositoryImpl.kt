@@ -73,8 +73,7 @@ class FileRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val fileImporter: FileImporter,
     private val deviceFavorites: com.adnan.memoracloud.core.files.DeviceFavorites,
-    private val exclusionRepository: com.adnan.memoracloud.domain.repository.ExclusionRepository,
-    private val peopleDao: com.adnan.memoracloud.data.local.dao.PeopleDao
+    private val exclusionRepository: com.adnan.memoracloud.domain.repository.ExclusionRepository
 ) : FileRepository {
 
     override suspend fun resolveImportFolder(relativePath: String, parentId: String?): String? =
@@ -763,12 +762,6 @@ class FileRepositoryImpl(
         val keptUnbacked = entities.size - backedUp.size
         if (backedUp.isEmpty()) {
             return AppResult.Success(DeleteOutcome(keptUnbacked = keptUnbacked))
-        }
-
-        // The face of a deleted photo goes with it, and the group is dropped when it is left empty.
-        runCatching {
-            peopleDao.deleteFacesForFiles(ids)
-            peopleDao.resetScansFor(ids)
         }
 
         var phoneDeleted = 0

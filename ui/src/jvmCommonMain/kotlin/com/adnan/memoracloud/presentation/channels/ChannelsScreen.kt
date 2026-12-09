@@ -361,17 +361,17 @@ private fun ChannelRow(
 }
 
 private fun channelSubtitle(channel: DriveChannel, encrypted: String?): String = buildString {
-    val count = if (channel.isIndexed) channel.fileCount else channel.remoteFileCount
     if (encrypted != null) {
         append(encrypted)
-    } else {
+    } else if (channel.isIndexed) {
+        val count = channel.fileCount
         append(if (count == 1) "1 file" else "$count files")
-        if (channel.isIndexed) {
-            append(" · ")
-            append(Formatters.bytes(channel.storedBytes))
-        } else {
-            append(" · opens on first use")
-        }
+        append(" · ")
+        append(Formatters.bytes(channel.storedBytes))
+    } else {
+        // Telegram reports how many documents a chat holds, which is not the same thing as how many
+        // files the app has, so no number is shown until the app has counted them itself.
+        append("not counted yet · opens on first use")
     }
     if (channel.backupFolders.isNotEmpty()) {
         append(" · ")

@@ -6,6 +6,7 @@ import com.adnan.memoracloud.core.common.AppResult
 import com.adnan.memoracloud.core.files.DeleteConsentRequest
 import com.adnan.memoracloud.core.logging.DebugLogRecorder
 import com.adnan.memoracloud.core.permissions.PermissionChecker
+import com.adnan.memoracloud.presentation.platform.DeviceFolderScanner
 import com.adnan.memoracloud.core.security.AppLockManager
 import com.adnan.memoracloud.core.telegram.TelegramClient
 import com.adnan.memoracloud.core.telegram.TelegramUser
@@ -15,6 +16,7 @@ import com.adnan.memoracloud.core.update.UpdateCheck
 import com.adnan.memoracloud.core.update.UpdateChecker
 import com.adnan.memoracloud.data.repository.LocalDataWiper
 import com.adnan.memoracloud.domain.model.BackupTrigger
+import com.adnan.memoracloud.domain.model.StorageSlice
 import com.adnan.memoracloud.domain.model.UserPreferences
 import com.adnan.memoracloud.domain.repository.BackupRepository
 import com.adnan.memoracloud.domain.repository.CacheRepository
@@ -90,7 +92,28 @@ class SettingsViewModel(
     private val restoreFiles: RestoreFilesUseCase,
     private val debugLogRecorder: DebugLogRecorder,
     private val sidecarCleanup: com.adnan.memoracloud.core.transfer.SidecarCleanup,
+    private val deviceFolderScanner: DeviceFolderScanner,
 ) : ViewModel() {
+
+    /** How many photos and videos the phone itself holds, read from its own media index. */
+    data class DeviceMedia(val photos: Int, val videos: Int)
+
+    val storageSlices: StateFlow<List<StorageSlice>> = fileRepository.observeStorageByCategory()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _deviceMedia = MutableStateFlow<DeviceMedia?>(null)
+    val deviceMedia: StateFlow<DeviceMedia?> = _deviceMedia.asStateFlow()
+
+    /** Reads the phone's media index. Called when the storage section is opened, and on a tap. */
+    fun refreshDeviceMedia() {
+        viewModelScope.launch {
+            val folders = runCatching { deviceFolderScanner.scan() }.getOrDefault(emptyList())
+            _deviceMedia.value = DeviceMedia(
+                photos = folders.sumOf { it.photoCount },
+                videos = folders.sumOf { it.videoCount }
+            )
+        }
+    }
 
     private val user = MutableStateFlow<TelegramUser?>(null)
 

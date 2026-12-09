@@ -3,7 +3,6 @@ package com.adnan.memoracloud.presentation.di
 import com.adnan.memoracloud.presentation.AppViewModel
 import com.adnan.memoracloud.presentation.channels.ChannelsViewModel
 import com.adnan.memoracloud.presentation.collection.CollectionViewModel
-import com.adnan.memoracloud.presentation.people.PeopleViewModel
 import com.adnan.memoracloud.presentation.files.FileClipboard
 import com.adnan.memoracloud.presentation.files.FilesViewModel
 import com.adnan.memoracloud.presentation.gallery.GalleryViewModel
@@ -29,7 +28,6 @@ val sharedUiModule = module {
     viewModelOf(::PreviewViewModel)
     viewModelOf(::ChannelsViewModel)
     viewModelOf(::CollectionViewModel)
-    viewModelOf(::PeopleViewModel)
     viewModelOf(::FilesViewModel)
     viewModelOf(::GalleryViewModel)
     viewModelOf(::HomeViewModel)

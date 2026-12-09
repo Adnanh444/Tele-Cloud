@@ -371,3 +371,37 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/**
+ * The first People build read faces with wrong boxes and stored the result, so 21 and 22 differ only
+ * in that the stored groups are dropped. Leaving them would keep showing groups that never matched.
+ */
+val MIGRATION_21_22 = object : Migration(21, 22) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DELETE FROM `faces`")
+        connection.execSQL("DELETE FROM `face_scans`")
+        connection.execSQL("DELETE FROM `people`")
+    }
+}
+
+/**
+ * 22 stored faces read without lining them up, which is why the groups did not hold together.
+ * The embeddings cannot be fixed in place, so the faces are dropped and the next scan reads them
+ * again with the aligned pipeline.
+ */
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DELETE FROM `faces`")
+        connection.execSQL("DELETE FROM `face_scans`")
+        connection.execSQL("DELETE FROM `people`")
+    }
+}
+
+/** People was removed; its three tables go with it. */
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DROP TABLE IF EXISTS `faces`")
+        connection.execSQL("DROP TABLE IF EXISTS `face_scans`")
+        connection.execSQL("DROP TABLE IF EXISTS `people`")
+    }
+}

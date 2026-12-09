@@ -56,6 +56,7 @@ import com.adnan.memoracloud.data.local.database.MIGRATION_17_19
 import com.adnan.memoracloud.data.local.database.MIGRATION_18_19
 import com.adnan.memoracloud.data.local.database.MIGRATION_19_20
 import com.adnan.memoracloud.data.local.database.MIGRATION_20_21
+import com.adnan.memoracloud.data.local.database.MIGRATION_21_22
 import com.adnan.memoracloud.data.local.database.MIGRATION_2_3
 import com.adnan.memoracloud.data.local.database.MIGRATION_3_4
 import com.adnan.memoracloud.data.local.database.MIGRATION_4_5
@@ -110,11 +111,8 @@ val desktopModule = module {
             single<com.adnan.memoracloud.core.files.DeviceFavorites> {
                 com.adnan.memoracloud.core.files.DeviceFavorites.None
             }
-            single<com.adnan.memoracloud.core.people.FaceAnalyzer> {
-                com.adnan.memoracloud.desktop.people.DesktopFaceAnalyzer()
-            }
-            single<com.adnan.memoracloud.core.people.PeopleScanner> {
-                com.adnan.memoracloud.desktop.people.DesktopPeopleScanner()
+            single<com.adnan.memoracloud.presentation.platform.DeviceFolderScanner> {
+                com.adnan.memoracloud.desktop.people.DesktopFolderScanner()
             }
         },
         repositoryModule,
@@ -199,7 +197,10 @@ val desktopModule = module {
                 MIGRATION_17_19,
                 MIGRATION_18_19,
                 MIGRATION_19_20,
-                MIGRATION_20_21
+                MIGRATION_20_21,
+                MIGRATION_21_22,
+                MIGRATION_22_23,
+                MIGRATION_23_24
             )
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
