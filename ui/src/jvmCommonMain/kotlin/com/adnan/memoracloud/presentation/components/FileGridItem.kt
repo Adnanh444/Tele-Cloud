@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import com.adnan.memoracloud.presentation.common.Formatters
 import com.adnan.memoracloud.resources.Res
 import com.adnan.memoracloud.resources.common_content_description_available_offline
 import com.adnan.memoracloud.resources.common_content_description_favorite
+import com.adnan.memoracloud.resources.common_backup_uploaded
 import com.adnan.memoracloud.resources.common_content_description_selected
 import com.adnan.memoracloud.resources.common_select
 import org.jetbrains.compose.resources.stringResource
@@ -83,17 +86,23 @@ fun FileGridItem(
                 )
             }
             if (file.hasRemoteCopy) {
-                // Quiet mark that this picture already lives in the channel.
-                Icon(
-                    imageVector = Icons.Filled.CloudDone,
-                    contentDescription = null,
+                // A tick in the top right corner: uploaded. Nothing is drawn when it is not, so the
+                // tick alone says "this one is safe in the channel".
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .size(14.dp)
-                        .alpha(BACKED_UP_ALPHA),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
+                        .align(Alignment.TopEnd)
+                        .padding(TICK_INSET)
+                        .size(TICK_SIZE)
+                        .background(TICK_SCRIM, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = stringResource(Res.string.common_backup_uploaded),
+                        modifier = Modifier.size(TICK_SIZE * 0.72f),
+                        tint = Color.White
+                    )
+                }
             } else if (file.backupState != BackupState.BACKED_UP) {
                 BackupStateBadge(
                     file = file,
@@ -150,4 +159,6 @@ fun FileGridItem(
 }
 
 private const val BADGE_ALPHA = 0.6f
-private const val BACKED_UP_ALPHA = 0.45f
+private val TICK_SIZE = 20.dp
+private val TICK_INSET = 4.dp
+private val TICK_SCRIM = Color(0xA6000000)

@@ -77,6 +77,7 @@ import com.adnan.memoracloud.resources.settings_auto_lock
 import com.adnan.memoracloud.resources.settings_automatic_backup
 import com.adnan.memoracloud.resources.settings_back_new_media_instantly
 import com.adnan.memoracloud.resources.settings_background_playback
+import com.adnan.memoracloud.resources.settings_backup_all_folders
 import com.adnan.memoracloud.resources.settings_backup_folders_title
 import com.adnan.memoracloud.resources.settings_backup_types_none
 import com.adnan.memoracloud.resources.settings_backup_types_title
@@ -217,7 +218,6 @@ import com.adnan.memoracloud.resources.settings_free_up_subtitle
 import com.adnan.memoracloud.presentation.platform.LocalDeleteConsentLauncher
 import com.adnan.memoracloud.presentation.platform.DeviceFolder
 import com.adnan.memoracloud.presentation.platform.LocalDeviceFolderScanner
-import com.adnan.memoracloud.presentation.platform.LocalStandardFolders
 import com.adnan.memoracloud.presentation.platform.LocalDeviceOwnerGate
 import com.adnan.memoracloud.presentation.platform.LocalFileSharer
 import com.adnan.memoracloud.presentation.platform.LocalFolderPicker
@@ -694,8 +694,6 @@ private fun BackupSection(
         Spacer(Modifier.height(8.dp))
     }
 
-    val standardFolders = LocalStandardFolders.current
-    val standardPaths = standardFolders.map { it.path }.toSet()
 
     // What the device actually has, rescanned whenever this screen is opened or "Search again" is
     // tapped, so a folder created after install shows up without reinstalling or rebooting.
@@ -712,16 +710,40 @@ private fun BackupSection(
     val detectedFolders = detected.orEmpty()
     val detectedPaths = detectedFolders.map { it.path }.toSet()
 
-    // Every detected folder stays in the list, ticked or not, so it can always be un-ticked.
-    val otherDetected = detectedFolders.filterNot { it.path in standardPaths }
-    val customFolders = backupFolders.filterNot { it in standardPaths || it in detectedPaths }
+    // Whatever the phone actually has, listed as it was found: no fixed DCIM/Pictures list on top.
+    val otherDetected = detectedFolders
+    val customFolders2 = backupFolders.filterNot { it in detectedPaths }
+    val allOn = detectedPaths.isNotEmpty() && detectedPaths.all { it in backupFolders }
 
     SettingsGroup {
-        standardFolders.forEach { folder ->
+        add {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_backup_all_folders),
+                subtitle = when {
+                    scanning -> stringResource(Res.string.settings_scanning_folders)
+                    detectedFolders.isEmpty() -> stringResource(Res.string.settings_no_folders_found)
+                    else -> "${otherDetected.size} · ${otherDetected.sumOf { it.mediaCount }}"
+                },
+                checked = allOn,
+                onChange = { on ->
+                    if (on) {
+                        detectedPaths.forEach { path -> viewModel.addBackupFolder(path) }
+                    } else {
+                        detectedPaths.forEach { path -> viewModel.removeBackupFolder(path) }
+                    }
+                }
+            )
+        }
+        otherDetected.forEach { folder ->
             add {
                 SettingsSwitchRow(
-                    title = stringResource(folder.label),
-                    subtitle = folder.path,
+                    title = folder.name,
+                    subtitle = stringResource(
+                        Res.string.settings_detected_folders_counts,
+                        folder.photoCount,
+                        folder.videoCount,
+                        folder.path
+                    ),
                     checked = folder.path in backupFolders,
                     onChange = { checked ->
                         if (checked) {
@@ -733,40 +755,7 @@ private fun BackupSection(
                 )
             }
         }
-        if (otherDetected.isNotEmpty()) {
-            add {
-                SettingsClickRow(
-                    title = stringResource(
-                        Res.string.settings_detected_folders_title,
-                        otherDetected.size
-                    ),
-                    subtitle = stringResource(Res.string.settings_rescan_folders_subtitle),
-                    onClick = { scanRound++ }
-                )
-            }
-            otherDetected.forEach { folder ->
-                add {
-                    SettingsSwitchRow(
-                        title = folder.name,
-                        subtitle = stringResource(
-                            Res.string.settings_detected_folders_counts,
-                            folder.photoCount,
-                            folder.videoCount,
-                            folder.path
-                        ),
-                        checked = folder.path in backupFolders,
-                        onChange = { checked ->
-                            if (checked) {
-                                viewModel.addBackupFolder(folder.path)
-                            } else {
-                                viewModel.removeBackupFolder(folder.path)
-                            }
-                        }
-                    )
-                }
-            }
-        }
-        customFolders.forEach { folder ->
+        customFolders2.forEach { folder ->
             add {
                 SettingsClickRow(
                     title = folder.substringAfterLast('/'),

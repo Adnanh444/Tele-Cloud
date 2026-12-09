@@ -22,7 +22,6 @@ import com.adnan.memoracloud.domain.model.BackupSession
 import com.adnan.memoracloud.domain.model.BackupSessionStatus
 import com.adnan.memoracloud.domain.model.BackupState
 import com.adnan.memoracloud.domain.model.BackupTrigger
-import com.adnan.memoracloud.domain.model.ExclusionType
 import com.adnan.memoracloud.domain.model.FileCategory
 import com.adnan.memoracloud.domain.model.TransferState
 import com.adnan.memoracloud.domain.repository.BackupRepository
@@ -93,10 +92,13 @@ class BackupRepositoryImpl(
         backupDao.deleteOrphanedRecords()
         val exclusions = exclusionRepository.getEnabled()
         val maxSizeBytes = prefs.backupMaxFileSizeMb.toLong() * 1024 * 1024
-        val skipHidden = exclusions.any { it.type == ExclusionType.HIDDEN }
+        // Picking DCIM *and* DCIM/Camera used to walk the same photos twice. Only the outermost
+        // selection is kept, and the paths seen are remembered as a second guard.
+        val selectedRoots = outermostFolders(folders)
+        val seen = HashSet<String>()
         val candidates = mutableListOf<File>()
         var unreadable = 0
-        for (folderPath in folders) {
+        for (folderPath in selectedRoots) {
             val root = File(folderPath)
             if (!root.exists()) continue
             if (root.listFiles() == null) {
@@ -105,8 +107,10 @@ class BackupRepositoryImpl(
                 continue
             }
             root.walkTopDown()
-                .onEnter { dir -> dir == root || !skipHidden || !isHiddenName(dir) }
-                .filter { it.isFile && it.length() > 0 }
+                // Folders the gallery itself hides are never walked: dot-folders, anything holding a
+                // .nomedia marker, and the app-private trees. Google Photos skips these as well.
+                .onEnter { dir -> dir == root || !isGalleryHidden(dir) }
+                .filter { it.isFile && it.length() > 0 && seen.add(it.absolutePath) }
                 .forEach { candidates.add(it) }
         }
 
@@ -421,6 +425,25 @@ class BackupRepositoryImpl(
      */
     private fun isHiddenName(file: File): Boolean = file.name.startsWith('.')
 
+    /** Hidden from the phone's gallery, so not something a backup should pick up. */
+    private fun isGalleryHidden(dir: File): Boolean {
+        if (dir.name.startsWith('.')) return true
+        if (File(dir, NOMEDIA).exists()) return true
+        val path = dir.absolutePath
+        return path.contains("/Android/data", ignoreCase = true) ||
+            path.contains("/Android/obb", ignoreCase = true)
+    }
+
+    /** Drops any folder that already sits inside another selected folder. */
+    private fun outermostFolders(folders: Set<String>): List<String> {
+        val sorted = folders.map { it.trimEnd('/') }.sortedBy { it.length }
+        val roots = ArrayList<String>(sorted.size)
+        for (candidate in sorted) {
+            if (roots.none { candidate == it || candidate.startsWith("$it/") }) roots.add(candidate)
+        }
+        return roots
+    }
+
     private fun storageUnreadable(): Boolean {
         val root = storagePaths.externalStorageRoot ?: return false
         return root.exists() && root.listFiles() == null
@@ -428,6 +451,7 @@ class BackupRepositoryImpl(
 
     companion object {
         private const val TAG = "BackupRepository"
+        private const val NOMEDIA = ".nomedia"
         private const val ENQUEUE_BATCH = 500
         private const val VOLUME_MOUNT_ROOT = "/storage/"
     }

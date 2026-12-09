@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.2
+
+* **Backup folders: only what the phone actually has.** The fixed DCIM / Pictures / Movies rows are
+  gone; the list is the detected folders, each with its own photo and video counts.
+* **One "All folders" switch** at the top of that list turns every detected folder on or off at once.
+* **A tick in the top-right corner of a thumbnail** means the picture is in the channel. Nothing is
+  drawn when it is not, so the tick is the whole signal — larger and darker than the old faint mark.
+
+## 1.3.1
+
+* **No double upload when folder choices overlap.** The list of photos was collected before anything
+  was uploaded, so picking `DCIM` and also `DCIM/Camera` put the same photo in the queue twice — one
+  photo, two uploads, an inflated count. Only the outermost folder is used now, and each file path is
+  remembered once as a second guard.
+* **Hidden folders inside a selected folder are skipped too.** The earlier fix only filtered the folder
+  list; walking `DCIM` still descended into dot-folders, caches and anything marked `.nomedia`.
+  `Android/data` and `Android/obb` are skipped as well.
+
 ## 1.3.0
 
 **People is gone, and deleting now works the way Google Photos does**

@@ -82,6 +82,8 @@
     <string name="common_add_favorites">Add to favorites</string>
     <string name="common_back">Back</string>
     <string name="common_backup_failed">Backup failed</string>
+    <string name="common_backup_uploaded">Uploaded</string>
+    <string name="settings_backup_all_folders">All folders</string>
     <string name="common_backup_not_backed_up">Not backed up</string>
     <string name="common_backup_queued">Queued</string>
     <string name="common_backup_uploading">Uploading</string>
