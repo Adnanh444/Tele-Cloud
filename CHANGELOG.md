@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.9
+
+**Reinstalling the app no longer uploads the whole phone a second time**
+
+* Cause: the app's index of the cloud lives in its own database, and uninstalling deletes it. On a
+  fresh install the index is empty while the channel still holds everything, so the first backup
+  looked at the phone, recognised nothing, and queued **every file as new** — a second copy of the
+  whole device in Telegram.
+* Now the backup checks the index first: if it is empty while a drive is already set up, the index is
+  rebuilt from the channel **before** the phone is scanned. Home shows "Rebuilding" while that runs,
+  and only files the channel does not already hold are queued.
+* This covers every way a backup starts — the hourly sweep, the media-trigger burst, instant backup
+  and a manual run — because they all enter through the same call.
+
 ## 1.3.8
 
 **Why uploads sat there doing nothing, and why an uploaded file could still be listed**

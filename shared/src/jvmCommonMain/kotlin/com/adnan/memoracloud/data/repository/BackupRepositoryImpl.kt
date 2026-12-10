@@ -29,6 +29,7 @@ import com.adnan.memoracloud.domain.repository.ChannelRepository
 import com.adnan.memoracloud.domain.repository.ExclusionRepository
 import com.adnan.memoracloud.domain.repository.FileRepository
 import com.adnan.memoracloud.domain.repository.SettingsRepository
+import com.adnan.memoracloud.domain.repository.SyncRepository
 import com.adnan.memoracloud.domain.usecase.DecideBackupActionUseCase
 import com.adnan.memoracloud.domain.usecase.ExclusionCandidate
 import com.adnan.memoracloud.domain.usecase.ExistingBackupRecord
@@ -53,6 +54,7 @@ class BackupRepositoryImpl(
     private val mediaMetadataExtractor: MediaMetadataExtractor,
     private val folderPathResolver: FolderPathResolver,
     private val fileRepository: FileRepository,
+    private val syncRepository: SyncRepository,
     private val channelRepository: ChannelRepository,
     private val storagePaths: AppStoragePaths,
     private val dispatchers: DispatcherProvider
@@ -93,6 +95,15 @@ class BackupRepositoryImpl(
                             "or upload files from Files."
                 )
             )
+        }
+
+        // A reinstall starts with an empty index while the channel still holds every file. Scanning
+        // the phone against an empty index makes every photo look new, so the whole device is queued
+        // and uploaded a second time. The index is rebuilt first, on the channel's own contents.
+        if (activeChatId != null && fileDao.fileCount(activeChatId) == 0L) {
+            SafeLog.d(TAG, "Index is empty, rebuilding it before scanning the phone")
+            val resync = syncRepository.fullResync()
+            if (resync is AppResult.Failure) return AppResult.Failure(resync.error)
         }
 
         backupDao.deleteOrphanedRecords()
