@@ -128,6 +128,10 @@ interface FileDao {
     )
     suspend fun folderOwners(): List<FolderOwner>
 
+    /** Every row that says it still has a copy on the phone. */
+    @Query("SELECT id AS id, localPath AS localPath FROM files WHERE localPath IS NOT NULL")
+    suspend fun rowsWithLocalPath(): List<LocalPathRow>
+
     @Query("SELECT COUNT(*) FROM files WHERE trashedAt IS NULL AND chatId IS :chatId")
     suspend fun fileCount(chatId: Long?): Int
 

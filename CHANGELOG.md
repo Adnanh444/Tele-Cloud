@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.3.5
+
+**A download no longer waits behind an upload**
+
+* The queue is now ordered by direction: **DOWNLOAD, then RESTORE, then BACKUP, then UPLOAD**. A
+  download asked for during a running backup is served as soon as any slot frees, instead of sitting
+  behind thousands of uploads.
+* **Transfers shows them separately**: a "Downloading" section and an "Uploading" section, each with
+  its own count, instead of one mixed Active list.
+* **"All folders" switch fixed.** Ticking folders one call at a time lost most of them: each call read
+  the same snapshot and wrote the whole set back, so the last one won. It is now a single write.
+* A file downloaded from the cloud is **not uploaded again**: its own row already carries the device
+  path, and the backup scan skips any path it already owns, with a name + size + SHA-256 match as a
+  second net for copies that were saved under a different name.
+
+## 1.3.4
+
+**Download now appears on its own after a photo is deleted from the phone**
+
+* Cause: the app trusted its own database. A row says "this file has a copy on the phone"; when the
+  photo is deleted from the phone's gallery, nothing tells the app, so the row kept the dead path and
+  the preview still believed the copy was there — Download stayed hidden. "Free up space" only seemed
+  to fix it because that was the one action that looked at the phone.
+* Now the copies the database believes in are checked against the phone when a preview opens, when the
+  gallery is refreshed and when Storage is opened, and the ones that are gone are forgotten
+  (at most once every 20 seconds). Download then shows itself.
+
+## 1.3.3
+
+**Counts you can check, folder by folder**
+
+* **"In the cloud, by kind"** under Settings, Storage: photos, videos, audio, documents and other,
+  each with its file count and its size, and the total number of files. This is the cloud side on its
+  own, so photos and videos no longer have to be worked out from one combined number.
+* **Every backup folder now says how much of it is uploaded**: "1,108 uploaded · 96 missing", next to
+  the folder's own photo and video counts. The missing ones are therefore named by folder instead of
+  only as a total.
+* The uploaded figure counts the upload records written for that folder in the active channel, so it
+  does not include files uploaded from a different phone.
+
 ## 1.3.2
 
 * **Backup folders: only what the phone actually has.** The fixed DCIM / Pictures / Movies rows are

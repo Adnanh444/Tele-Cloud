@@ -101,6 +101,8 @@ import com.adnan.memoracloud.resources.transfers_pause_now
 import com.adnan.memoracloud.resources.transfers_queued_running_paused_failed
 import com.adnan.memoracloud.resources.transfers_resume
 import com.adnan.memoracloud.resources.transfers_section_active
+import com.adnan.memoracloud.resources.transfers_section_downloading
+import com.adnan.memoracloud.resources.transfers_section_uploading
 import com.adnan.memoracloud.resources.transfers_section_finished
 import com.adnan.memoracloud.resources.transfers_section_paused
 import com.adnan.memoracloud.resources.transfers_uploads_downloads_appear_here
@@ -256,12 +258,15 @@ fun TransfersScreen(
             return@Scaffold
         }
         val activeTitle = stringResource(Res.string.transfers_section_active)
+        val incoming = state.active.filter { it.type.isIncoming }
+        val outgoing = state.active.filterNot { it.type.isIncoming }
         val pausedTitle = stringResource(Res.string.transfers_section_paused)
         val finishedTitle = stringResource(Res.string.transfers_section_finished)
         val failedTitle = failedSectionTitle(state.failed)
         val rows = buildList {
             listOf(
-                state.active to state.activeTotal,
+                incoming to incoming.size,
+                outgoing to outgoing.size,
                 state.paused to state.pausedTotal,
                 state.failed to state.failedTotal,
                 state.completed to state.completedTotal
@@ -295,7 +300,18 @@ fun TransfersScreen(
             contentPadding = padding.add(horizontal = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            section("active", activeTitle, state.active, state.activeTotal) { transfer ->
+            section("incoming", stringResource(Res.string.transfers_section_downloading), incoming, incoming.size) { transfer ->
+                TransferRow(
+                    transfer = transfer,
+                    primaryIcon = Icons.Filled.Pause,
+                    primaryLabel = stringResource(Res.string.common_pause),
+                    onPrimary = { viewModel.pause(transfer.id) },
+                    onCancel = { viewModel.cancel(transfer.id) },
+                    actionsFocusable = actionsFocusable(transfer),
+                    modifier = itemModifier(transfer)
+                )
+            }
+            section("outgoing", stringResource(Res.string.transfers_section_uploading), outgoing, outgoing.size) { transfer ->
                 TransferRow(
                     transfer = transfer,
                     primaryIcon = Icons.Filled.Pause,

@@ -92,7 +92,10 @@ interface TransferDao {
     )
     suspend fun resetStaleRunning(staleBefore: Long, now: Long): Int
 
-    @Query("SELECT * FROM transfers WHERE state = 'QUEUED' ORDER BY priority DESC, createdAt ASC LIMIT :limit")
+    @Query(
+        """SELECT * FROM transfers WHERE state = 'QUEUED'
+           ORDER BY (CASE type WHEN 'DOWNLOAD' THEN 0 WHEN 'RESTORE' THEN 1 WHEN 'BACKUP' THEN 2 ELSE 3 END), priority DESC, createdAt ASC LIMIT :limit"""
+    )
     suspend fun nextQueued(limit: Int): List<TransferEntity>
 
     @Query(

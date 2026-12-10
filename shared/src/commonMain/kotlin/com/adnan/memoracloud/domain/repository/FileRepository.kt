@@ -53,6 +53,14 @@ interface FileRepository {
 
     fun observeStorageByCategory(): Flow<List<StorageSlice>>
 
+    /**
+     * Checks the copies the database believes are on the phone against the phone itself and forgets
+     * the ones that are gone. Without this, a photo deleted from the gallery keeps being treated as
+     * present, which is why Download stayed hidden until "Free up space" was pressed.
+     * Returns how many stale copies were forgotten.
+     */
+    suspend fun reconcileLocalCopies(): Int
+
     fun observeFolder(id: String): Flow<DriveFolder?>
 
     suspend fun getFolder(id: String): DriveFolder?

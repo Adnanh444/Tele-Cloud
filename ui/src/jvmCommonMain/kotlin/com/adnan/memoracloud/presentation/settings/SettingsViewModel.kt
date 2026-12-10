@@ -101,12 +101,27 @@ class SettingsViewModel(
     val storageSlices: StateFlow<List<StorageSlice>> = fileRepository.observeStorageByCategory()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Uploaded file count per device folder, so a shortfall can be seen folder by folder. */
+    private val _uploadedByFolder = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val uploadedByFolder: StateFlow<Map<String, Int>> = _uploadedByFolder.asStateFlow()
+
+    fun refreshUploadedCounts(folderPaths: List<String>) {
+        if (folderPaths.isEmpty()) return
+        viewModelScope.launch {
+            val counts = folderPaths.associateWith { path ->
+                runCatching { backupRepository.uploadedCountUnder(path) }.getOrDefault(0)
+            }
+            _uploadedByFolder.value = counts
+        }
+    }
+
     private val _deviceMedia = MutableStateFlow<DeviceMedia?>(null)
     val deviceMedia: StateFlow<DeviceMedia?> = _deviceMedia.asStateFlow()
 
     /** Reads the phone's media index. Called when the storage section is opened, and on a tap. */
     fun refreshDeviceMedia() {
         viewModelScope.launch {
+            runCatching { fileRepository.reconcileLocalCopies() }
             val folders = runCatching { deviceFolderScanner.scan() }.getOrDefault(emptyList())
             _deviceMedia.value = DeviceMedia(
                 photos = folders.sumOf { it.photoCount },
@@ -295,6 +310,15 @@ class SettingsViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /**
+     * Turns a whole set on or off in one write. Ticking folders one call at a time lost most of them:
+     * every call read the same snapshot and wrote the whole set back, so the last one won.
+     */
+    fun setBackupFolders(enabled: Boolean, paths: Set<String>) {
+        if (paths.isEmpty()) return
+        editBackupFolders { current -> if (enabled) current + paths else current - paths }
+    }
 
     fun addBackupFolder(path: String) {
         editBackupFolders { it + path }

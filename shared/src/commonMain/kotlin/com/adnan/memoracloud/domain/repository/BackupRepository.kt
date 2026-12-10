@@ -14,6 +14,12 @@ interface BackupRepository {
     /** Returns the session id, or null when there is nothing to back up. */
     suspend fun startBackup(trigger: BackupTrigger): AppResult<String?>
 
+    /**
+     * How many files from one device folder are already in the channel. Compared with what the phone
+     * holds, this is what makes the count answerable per folder instead of only in total.
+     */
+    suspend fun uploadedCountUnder(folderPath: String): Int
+
     suspend fun pauseBackup(sessionId: String)
 
     suspend fun resumeBackup(sessionId: String)

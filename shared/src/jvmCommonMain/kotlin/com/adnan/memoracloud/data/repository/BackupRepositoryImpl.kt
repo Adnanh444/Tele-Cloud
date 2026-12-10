@@ -65,6 +65,12 @@ class BackupRepositoryImpl(
 
     override fun observeLastBackupAt(): Flow<Long?> = backupDao.observeLastBackupAt()
 
+    override suspend fun uploadedCountUnder(folderPath: String): Int {
+        val chatId = settingsRepository.preferences.first().storageChatId
+        val prefix = folderPath.trimEnd('/') + "/%"
+        return runCatching { backupDao.countUnder(chatId, prefix) }.getOrDefault(0)
+    }
+
     override suspend fun startBackup(trigger: BackupTrigger): AppResult<String?> =
         withContext(dispatchers.io) { scanLock.withLock { runBackup(trigger) } }
 

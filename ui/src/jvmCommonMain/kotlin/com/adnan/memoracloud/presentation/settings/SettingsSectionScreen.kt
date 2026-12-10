@@ -710,6 +710,11 @@ private fun BackupSection(
     val detectedFolders = detected.orEmpty()
     val detectedPaths = detectedFolders.map { it.path }.toSet()
 
+    val uploadedByFolder by viewModel.uploadedByFolder.collectAsStateWithLifecycle()
+    LaunchedEffect(detectedPaths) {
+        viewModel.refreshUploadedCounts(detectedPaths.toList())
+    }
+
     // Whatever the phone actually has, listed as it was found: no fixed DCIM/Pictures list on top.
     val otherDetected = detectedFolders
     val customFolders2 = backupFolders.filterNot { it in detectedPaths }
@@ -725,25 +730,29 @@ private fun BackupSection(
                     else -> "${otherDetected.size} · ${otherDetected.sumOf { it.mediaCount }}"
                 },
                 checked = allOn,
-                onChange = { on ->
-                    if (on) {
-                        detectedPaths.forEach { path -> viewModel.addBackupFolder(path) }
-                    } else {
-                        detectedPaths.forEach { path -> viewModel.removeBackupFolder(path) }
-                    }
-                }
+                onChange = { on -> viewModel.setBackupFolders(on, detectedPaths) }
             )
         }
         otherDetected.forEach { folder ->
             add {
                 SettingsSwitchRow(
                     title = folder.name,
-                    subtitle = stringResource(
-                        Res.string.settings_detected_folders_counts,
-                        folder.photoCount,
-                        folder.videoCount,
-                        folder.path
-                    ),
+                    subtitle = buildString {
+                        append(
+                            stringResource(
+                                Res.string.settings_detected_folders_counts,
+                                folder.photoCount,
+                                folder.videoCount,
+                                folder.path
+                            )
+                        )
+                        val uploaded = uploadedByFolder[folder.path]
+                        if (uploaded != null) {
+                            val missing = (folder.mediaCount - uploaded).coerceAtLeast(0)
+                            append("\n$uploaded uploaded")
+                            append(if (missing == 0) " · nothing missing" else " · $missing missing")
+                        }
+                    },
                     checked = folder.path in backupFolders,
                     onChange = { checked ->
                         if (checked) {
@@ -906,6 +915,31 @@ private fun StorageSection(
                     }
                     append("\n$libraryTotal files of every kind in the app")
                     append("\nTap to count the phone again")
+                },
+                onClick = viewModel::refreshDeviceMedia
+            )
+        }
+    }
+
+    SettingsGroup {
+        add {
+            SettingsClickRow(
+                title = "In the cloud, by kind",
+                subtitle = buildString {
+                    val counts = librarySlices.associate { it.category to it.fileCount }
+                    fun line(name: String, category: FileCategory): String? {
+                        val value = counts[category] ?: return null
+                        val bytes = librarySlices.first { it.category == category }.totalBytes
+                        return "$name ${value} · ${Formatters.bytes(bytes)}"
+                    }
+                    listOf(
+                        line("Photos", FileCategory.IMAGE),
+                        line("Videos", FileCategory.VIDEO),
+                        line("Audio", FileCategory.AUDIO),
+                        line("Documents", FileCategory.DOCUMENT),
+                        line("Other", FileCategory.OTHER)
+                    ).filterNotNull().forEach { append(it).append('\n') }
+                    append("All files: $libraryTotal")
                 },
                 onClick = viewModel::refreshDeviceMedia
             )

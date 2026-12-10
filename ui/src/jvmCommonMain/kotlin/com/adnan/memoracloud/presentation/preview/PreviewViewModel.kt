@@ -196,6 +196,12 @@ class PreviewViewModel(
 
     fun observeFile(fileId: String): Flow<DriveFile?> = fileRepository.observeFile(fileId)
 
+    init {
+        // A photo removed from the gallery leaves a stale "has a copy" behind; drop it before the
+        // download button is decided, so Download appears on its own.
+        viewModelScope.launch { runCatching { fileRepository.reconcileLocalCopies() } }
+    }
+
     fun download(file: DriveFile) {
         viewModelScope.launch {
             when (val result = transferRepository.enqueueDownload(file.id)) {

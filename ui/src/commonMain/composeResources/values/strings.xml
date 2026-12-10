@@ -572,6 +572,8 @@
     <string name="transfers_queued_running_paused_failed">Queued, running, paused and failed transfers are canceled. Files already uploaded stay in Telegram.</string>
     <string name="transfers_resume">Resume all</string>
     <string name="transfers_section_active">Active</string>
+    <string name="transfers_section_downloading">Downloading</string>
+    <string name="transfers_section_uploading">Uploading</string>
     <string name="transfers_section_finished">Finished</string>
     <string name="transfers_section_paused">Paused</string>
     <string name="transfers_uploads_downloads_appear_here">Uploads and downloads appear here.</string>

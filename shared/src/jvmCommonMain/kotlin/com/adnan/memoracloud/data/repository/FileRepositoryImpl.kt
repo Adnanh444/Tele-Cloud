@@ -810,6 +810,24 @@ class FileRepositoryImpl(
         )
     }
 
+    private var lastReconcileAt = 0L
+
+    override suspend fun reconcileLocalCopies(): Int {
+        val now = System.currentTimeMillis()
+        if (now - lastReconcileAt < RECONCILE_INTERVAL_MS) return 0
+        lastReconcileAt = now
+        val rows = runCatching { fileDao.rowsWithLocalPath() }.getOrDefault(emptyList())
+        var cleared = 0
+        for (row in rows) {
+            if (localCopyDeleter.isGone(row.localPath)) {
+                fileDao.setLocalPath(row.id, null)
+                cleared++
+            }
+        }
+        if (cleared > 0) SafeLog.d(TAG, "Forgot $cleared copies that are no longer on the phone")
+        return cleared
+    }
+
     override suspend fun deleteLocalCopy(ids: List<String>): AppResult<LocalCleanup> {
         val kept = fileDao.keptOfflineIds(ids).toSet()
         val candidates = fileDao.byIds(ids - kept).filter { entity ->
@@ -838,6 +856,7 @@ class FileRepositoryImpl(
     companion object {
         private const val MAX_FOLDER_DEPTH = 64
         private const val SQL_BATCH = 500
+        private const val RECONCILE_INTERVAL_MS = 20_000L
         private const val FOLDER_SEARCH_LIMIT = 200
         private const val NOTE_TITLE_LIMIT = 60
     }

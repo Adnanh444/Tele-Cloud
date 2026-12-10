@@ -227,6 +227,7 @@ class GalleryViewModel(
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     fun refresh() {
+        viewModelScope.launch { runCatching { fileRepository.reconcileLocalCopies() } }
         if (_refreshing.value) return
         _refreshing.update { true }
         viewModelScope.launch {

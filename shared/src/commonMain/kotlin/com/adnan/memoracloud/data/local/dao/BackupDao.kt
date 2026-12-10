@@ -46,6 +46,9 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertRecord(record: BackupRecordEntity)
 
+    @Query("SELECT COUNT(*) FROM backup_records WHERE chatId IS :chatId AND sourcePath LIKE :prefix")
+    suspend fun countUnder(chatId: Long?, prefix: String): Int
+
     @Query("SELECT * FROM backup_records WHERE sourcePath = :sourcePath AND chatId IS :chatId")
     suspend fun recordByPath(sourcePath: String, chatId: Long?): BackupRecordEntity?
 
