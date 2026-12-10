@@ -572,6 +572,10 @@
     <string name="transfers_queued_running_paused_failed">Queued, running, paused and failed transfers are canceled. Files already uploaded stay in Telegram.</string>
     <string name="transfers_resume">Resume all</string>
     <string name="transfers_section_active">Active</string>
+    <string name="transfers_wait_paused">Nothing is moving because the queue is paused. Tap Resume above.</string>
+    <string name="transfers_wait_offline">Nothing is moving because there is no connection.</string>
+    <string name="transfers_wait_wifi">Nothing is moving: the queue is set to wait for Wi-Fi. Allow mobile data in Settings to send these now.</string>
+    <string name="transfers_wait_charger">Nothing is moving: backups wait for the charger. Plug in, or turn off "Only while charging".</string>
     <string name="transfers_section_downloading">Downloading</string>
     <string name="transfers_section_uploading">Uploading</string>
     <string name="transfers_section_finished">Finished</string>

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.8
+
+**Why uploads sat there doing nothing, and why an uploaded file could still be listed**
+
+* **The queue now really is ordered by direction.** 1.3.5 only reordered one query; the queue is
+  claimed through a different one (`nextQueuedOf`), which still had no direction in its sort. That
+  is now fixed in both, so `DOWNLOAD → RESTORE → BACKUP → UPLOAD` is what actually runs.
+* **Transfers says why nothing is moving** instead of sitting silent. One line above the list when
+  every queued row is waiting:
+  * "the queue is paused"
+  * "there is no connection"
+  * "waiting for Wi-Fi — mobile data is not allowed"
+  * "backups wait for the charger"
+  These are the four silent stops in the code; all of them looked identical to the user.
+* Usual culprits these expose: **Settings → mobile data allowed** switched off (then no transfer runs
+  at all on mobile data), and **"Only while charging" / "Only on Wi-Fi"** holding every backup.
+* **A queued upload whose file is already in the cloud is closed, not sent again.** If the reply
+  arrived but the row was never closed (process killed, worker cancelled, OEM freeze), the file was
+  already stored while the row stayed queued — it looked stuck and would have been uploaded twice.
+  Such a row is now marked completed instead.
+
 ## 1.3.7
 
 **Build fix**

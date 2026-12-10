@@ -2,8 +2,13 @@ package com.adnan.memoracloud.presentation.transfers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adnan.memoracloud.core.network.NetworkMonitor
+import com.adnan.memoracloud.core.network.NetworkStatus
+import com.adnan.memoracloud.core.power.PowerMonitor
 import com.adnan.memoracloud.domain.model.TransferSection
+import com.adnan.memoracloud.domain.model.TransferState
 import com.adnan.memoracloud.domain.model.TransferTask
+import com.adnan.memoracloud.domain.repository.SettingsRepository
 import com.adnan.memoracloud.domain.repository.TransferRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +17,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TransfersViewModel(
-    private val transferRepository: TransferRepository
+    private val transferRepository: TransferRepository,
+    private val settingsRepository: SettingsRepository,
+    private val networkMonitor: NetworkMonitor,
+    private val powerMonitor: PowerMonitor
 ) : ViewModel() {
 
     init {
@@ -45,7 +53,30 @@ class TransfersViewModel(
         transferRepository.observeSectionCount(TransferSection.COMPLETED)
     ) { counts -> counts.toList() }
 
-    val uiState: StateFlow<TransfersUiState> = combine(rows, totals) { sections, counts ->
+    /**
+     * The queue claims nothing while it is paused, while the connection cannot carry it, or while a
+     * backup gate holds it. All three used to be silent, which reads as "stuck".
+     */
+    private val wait = combine(
+        settingsRepository.preferences,
+        networkMonitor.status,
+        powerMonitor.charging
+    ) { prefs, network, charging ->
+        when {
+            prefs.queuePaused -> QueueWait.PAUSED
+            network == NetworkStatus.UNAVAILABLE -> QueueWait.OFFLINE
+            !prefs.allowMeteredTransfers && network == NetworkStatus.METERED -> QueueWait.WIFI
+            prefs.backupWifiOnly && network != NetworkStatus.UNMETERED -> QueueWait.WIFI
+            prefs.backupChargingOnly && !charging -> QueueWait.CHARGER
+            else -> null
+        }
+    }
+
+    private val queue = combine(totals, wait) { counts, wait ->
+        QueueStatus(active = counts[0], wait = wait)
+    }
+
+    val uiState: StateFlow<TransfersUiState> = combine(rows, totals, queue) { sections, counts, queue ->
         TransfersUiState(
             active = sections[0],
             paused = sections[1],
@@ -55,7 +86,9 @@ class TransfersViewModel(
             pausedTotal = counts[1],
             failedTotal = counts[2],
             completedTotal = counts[3],
-            loading = false
+            loading = false,
+            // A moving transfer is never "waiting", whatever the restrictions say.
+            wait = queue.wait?.takeIf { queue.active > 0 && sections[0].none { it.state == TransferState.RUNNING } }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransfersUiState())
 
@@ -84,6 +117,8 @@ class TransfersViewModel(
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }
     }
+
+    private data class QueueStatus(val active: Int, val wait: QueueWait?)
 
     private companion object {
         /**

@@ -100,13 +100,13 @@ interface TransferDao {
 
     @Query(
         """SELECT * FROM transfers WHERE state = 'QUEUED' AND type != :type
-           ORDER BY priority DESC, createdAt ASC LIMIT :limit"""
+           ORDER BY (CASE type WHEN 'DOWNLOAD' THEN 0 WHEN 'RESTORE' THEN 1 WHEN 'BACKUP' THEN 2 ELSE 3 END), priority DESC, createdAt ASC LIMIT :limit"""
     )
     suspend fun nextQueuedExcept(type: TransferType, limit: Int): List<TransferEntity>
 
     @Query(
         """SELECT * FROM transfers WHERE state = 'QUEUED' AND type IN (:types)
-           ORDER BY priority DESC, createdAt ASC LIMIT :limit"""
+           ORDER BY (CASE type WHEN 'DOWNLOAD' THEN 0 WHEN 'RESTORE' THEN 1 WHEN 'BACKUP' THEN 2 ELSE 3 END), priority DESC, createdAt ASC LIMIT :limit"""
     )
     suspend fun nextQueuedOf(types: List<TransferType>, limit: Int): List<TransferEntity>
 

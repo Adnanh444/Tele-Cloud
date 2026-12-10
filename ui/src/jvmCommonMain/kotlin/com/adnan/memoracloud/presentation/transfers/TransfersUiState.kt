@@ -11,5 +11,10 @@ data class TransfersUiState(
     val pausedTotal: Int = 0,
     val failedTotal: Int = 0,
     val completedTotal: Int = 0,
-    val loading: Boolean = true
+    val loading: Boolean = true,
+    /** Why queued work is not moving, or null when something is running or nothing is queued. */
+    val wait: QueueWait? = null
 )
+
+/** The one reason the queue is standing still, in the order the queue itself checks them. */
+enum class QueueWait { PAUSED, OFFLINE, WIFI, CHARGER }

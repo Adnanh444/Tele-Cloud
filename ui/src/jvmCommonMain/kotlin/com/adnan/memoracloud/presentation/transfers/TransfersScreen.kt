@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ripple
@@ -100,6 +101,10 @@ import com.adnan.memoracloud.resources.transfers_pause_after_current
 import com.adnan.memoracloud.resources.transfers_pause_now
 import com.adnan.memoracloud.resources.transfers_queued_running_paused_failed
 import com.adnan.memoracloud.resources.transfers_resume
+import com.adnan.memoracloud.resources.transfers_wait_paused
+import com.adnan.memoracloud.resources.transfers_wait_offline
+import com.adnan.memoracloud.resources.transfers_wait_wifi
+import com.adnan.memoracloud.resources.transfers_wait_charger
 import com.adnan.memoracloud.resources.transfers_section_active
 import com.adnan.memoracloud.resources.transfers_section_downloading
 import com.adnan.memoracloud.resources.transfers_section_uploading
@@ -265,6 +270,13 @@ fun TransfersScreen(
         val pausedTitle = stringResource(Res.string.transfers_section_paused)
         val finishedTitle = stringResource(Res.string.transfers_section_finished)
         val failedTitle = failedSectionTitle(state.failed)
+        val waitText = when (state.wait) {
+            QueueWait.PAUSED -> stringResource(Res.string.transfers_wait_paused)
+            QueueWait.OFFLINE -> stringResource(Res.string.transfers_wait_offline)
+            QueueWait.WIFI -> stringResource(Res.string.transfers_wait_wifi)
+            QueueWait.CHARGER -> stringResource(Res.string.transfers_wait_charger)
+            null -> null
+        }
         val rows = buildList {
             listOf(
                 incoming to incoming.size,
@@ -302,6 +314,9 @@ fun TransfersScreen(
             contentPadding = padding.add(horizontal = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (waitText != null) {
+                item(key = "queue-wait") { WaitNotice(waitText) }
+            }
             section("incoming", downloadingTitle, incoming, incoming.size) { transfer ->
                 TransferRow(
                     transfer = transfer,
@@ -350,6 +365,22 @@ fun TransfersScreen(
                 TransferRow(transfer = transfer, modifier = itemModifier(transfer))
             }
         }
+    }
+}
+
+@Composable
+private fun WaitNotice(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(14.dp)
+        )
     }
 }
 

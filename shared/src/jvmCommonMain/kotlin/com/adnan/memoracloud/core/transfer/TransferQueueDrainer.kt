@@ -1,5 +1,6 @@
 package com.adnan.memoracloud.core.transfer
 
+import com.adnan.memoracloud.core.common.SafeLog
 import com.adnan.memoracloud.core.network.NetworkMonitor
 import com.adnan.memoracloud.core.network.NetworkStatus
 import com.adnan.memoracloud.core.power.PowerMonitor
@@ -152,11 +153,34 @@ class TransferQueueDrainer(
 
     private suspend fun claimNextQueued(includeBackups: Boolean): String? = claimLock.withLock {
         val uploading = executing.values.any { !it.isIncoming }
-        val next = nextClaimable(includeBackups, executing.keys, includeUploads = !uploading)
-            ?: return@withLock null
-        transferDao.setState(next.id, TransferState.RUNNING, System.currentTimeMillis())
-        executing[next.id] = next.type
-        next.id
+        val skipped = mutableSetOf<String>()
+        while (true) {
+            val next = nextClaimable(
+                includeBackups,
+                executing.keys + skipped,
+                includeUploads = !uploading
+            ) ?: return@withLock null
+            // The send went through but the row was never closed - the process was killed, or the
+            // worker was cancelled between the reply and the write. Sending it again would put the
+            // same file in Telegram twice, so the row is closed instead.
+            if (!next.type.isIncoming && alreadyStored(next)) {
+                transferDao.setCompleted(next.id, System.currentTimeMillis())
+                skipped += next.id
+                SafeLog.d(TAG, "Closed a queued ${next.type} whose file is already in the cloud")
+                continue
+            }
+            transferDao.setState(next.id, TransferState.RUNNING, System.currentTimeMillis())
+            executing[next.id] = next.type
+            return@withLock next.id
+        }
+        @Suppress("UNREACHABLE_CODE")
+        null
+    }
+
+    private suspend fun alreadyStored(transfer: TransferEntity): Boolean {
+        val fileId = transfer.fileId ?: return false
+        val file = runCatching { fileDao.byId(fileId) }.getOrNull() ?: return false
+        return file.backupState == BackupState.BACKED_UP && file.messageId != null
     }
 
     private suspend fun othersBusy(): Boolean = claimLock.withLock { executing.isNotEmpty() }
@@ -241,6 +265,8 @@ class TransferQueueDrainer(
     }
 
     private companion object {
+        private const val TAG = "TransferDrainer"
+
         const val MAX_CONCURRENCY = 6
         const val SLOT_WAIT_MS = 5_000L
         const val IDLE_POLL_MS = 1_000L
