@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.6
+
+**Build fix**
+
+* `FileRepositoryImpl` used `SafeLog` and a `TAG` it never imported or declared, so the build stopped
+  with "Unresolved reference 'SafeLog'". Both are now in place.
+* The copy check that 1.3.4 added also ran on the caller's thread, which is the main thread when a
+  preview opens: on a full library that is thousands of file lookups on the UI thread. It now runs
+  on the IO dispatcher, and a failure inside it can no longer surface as a crash.
+
 ## 1.3.5
 
 **A download no longer waits behind an upload**

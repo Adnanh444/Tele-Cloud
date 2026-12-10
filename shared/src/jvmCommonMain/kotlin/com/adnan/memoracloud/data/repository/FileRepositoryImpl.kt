@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.adnan.memoracloud.core.common.AppError
 import com.adnan.memoracloud.core.common.AppResult
+import com.adnan.memoracloud.core.common.SafeLog
 import com.adnan.memoracloud.core.crypto.CryptoKeys
 import com.adnan.memoracloud.core.crypto.StreamCrypto
 import com.adnan.memoracloud.core.crypto.WrappedKeyRepository
@@ -48,11 +49,13 @@ import com.adnan.memoracloud.domain.model.StorageSlice
 import com.adnan.memoracloud.domain.repository.FileRepository
 import com.adnan.memoracloud.domain.repository.SettingsRepository
 import com.adnan.memoracloud.domain.usecase.FolderCycleCheck
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
 import java.util.UUID
@@ -812,20 +815,23 @@ class FileRepositoryImpl(
 
     private var lastReconcileAt = 0L
 
-    override suspend fun reconcileLocalCopies(): Int {
+    override suspend fun reconcileLocalCopies(): Int = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (now - lastReconcileAt < RECONCILE_INTERVAL_MS) return 0
+        if (now - lastReconcileAt < RECONCILE_INTERVAL_MS) return@withContext 0
         lastReconcileAt = now
-        val rows = runCatching { fileDao.rowsWithLocalPath() }.getOrDefault(emptyList())
         var cleared = 0
-        for (row in rows) {
-            if (localCopyDeleter.isGone(row.localPath)) {
-                fileDao.setLocalPath(row.id, null)
-                cleared++
+        // Off the main thread: this stats every path the database remembers, which is thousands of
+        // disk calls on a full library and must never run in the caller's dispatcher.
+        runCatching {
+            for (row in fileDao.rowsWithLocalPath()) {
+                if (localCopyDeleter.isGone(row.localPath)) {
+                    fileDao.setLocalPath(row.id, null)
+                    cleared++
+                }
             }
         }
         if (cleared > 0) SafeLog.d(TAG, "Forgot $cleared copies that are no longer on the phone")
-        return cleared
+        cleared
     }
 
     override suspend fun deleteLocalCopy(ids: List<String>): AppResult<LocalCleanup> {
@@ -857,6 +863,7 @@ class FileRepositoryImpl(
         private const val MAX_FOLDER_DEPTH = 64
         private const val SQL_BATCH = 500
         private const val RECONCILE_INTERVAL_MS = 20_000L
+        private const val TAG = "FileRepository"
         private const val FOLDER_SEARCH_LIMIT = 200
         private const val NOTE_TITLE_LIMIT = 60
     }
