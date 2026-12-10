@@ -260,6 +260,8 @@ fun TransfersScreen(
         val activeTitle = stringResource(Res.string.transfers_section_active)
         val incoming = state.active.filter { it.type.isIncoming }
         val outgoing = state.active.filterNot { it.type.isIncoming }
+        val downloadingTitle = stringResource(Res.string.transfers_section_downloading)
+        val uploadingTitle = stringResource(Res.string.transfers_section_uploading)
         val pausedTitle = stringResource(Res.string.transfers_section_paused)
         val finishedTitle = stringResource(Res.string.transfers_section_finished)
         val failedTitle = failedSectionTitle(state.failed)
@@ -300,7 +302,7 @@ fun TransfersScreen(
             contentPadding = padding.add(horizontal = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            section("incoming", stringResource(Res.string.transfers_section_downloading), incoming, incoming.size) { transfer ->
+            section("incoming", downloadingTitle, incoming, incoming.size) { transfer ->
                 TransferRow(
                     transfer = transfer,
                     primaryIcon = Icons.Filled.Pause,
@@ -311,7 +313,7 @@ fun TransfersScreen(
                     modifier = itemModifier(transfer)
                 )
             }
-            section("outgoing", stringResource(Res.string.transfers_section_uploading), outgoing, outgoing.size) { transfer ->
+            section("outgoing", uploadingTitle, outgoing, outgoing.size) { transfer ->
                 TransferRow(
                     transfer = transfer,
                     primaryIcon = Icons.Filled.Pause,

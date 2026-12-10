@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.7
+
+**Build fix**
+
+* The "Downloading" and "Uploading" section titles were resolved inside a `LazyListScope` call,
+  which is not a composable context, so the build stopped with "@Composable invocations can only
+  happen from the context of a @Composable function". The two titles are now resolved once, beside
+  the other section titles.
+
 ## 1.3.6
 
 **Build fix**
